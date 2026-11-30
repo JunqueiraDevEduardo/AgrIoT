@@ -4,7 +4,8 @@
 #
 # Link datasheet:
 # https://www.ti.com/lit/ds/symlink/ads1115.pdf
-#
+# 
+# https://www.makerguides.com/capacitive-soil-moisture-sensor-with-arduino/
 # Ligações Sensor Capacitivo v1.2 -> ADS1115 / Raspberry Pi:
 #   VCC  -> 3.3V (recomendado, mantém o sinal seguro para o ADS1115)
 #   GND  -> GND
