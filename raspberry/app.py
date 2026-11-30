@@ -162,7 +162,7 @@ class Hardware:
                     attr = getattr(bme_mod, "pressao")
                     p = attr() if callable(attr) else attr
             except Exception as e:
-                print(f"[HW AVISO] Erro ao ler bme280: {e}")
+                pass
 
         # 2. Leitura ADS1115 (humidade do solo)
         if adc_mod:
@@ -171,7 +171,7 @@ class Hardware:
                 for fn_name in ("ler_solo", "ler_humidade", "ler", "read_soil", "read_adc"):
                     if hasattr(adc_mod, fn_name):
                         fn = getattr(adc_mod, fn_name)
-                        val = fn(0) if fn_name == "read_adc" else fn()
+                        val = fn()
                         break
                 if val is not None:
                     # Se retornar tensão (entre ~0.5V e 3.3V), converte para %
@@ -180,7 +180,7 @@ class Hardware:
                     else:
                         h_solo = max(0.0, min(100.0, float(val)))
             except Exception as e:
-                print(f"[HW AVISO] Erro ao ler ADC_1115: {e}")
+                pass
 
         # 3. Fallbacks seguros caso algum sensor físico esteja desligado
         now = time.time()
