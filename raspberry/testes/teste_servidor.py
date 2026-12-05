@@ -90,6 +90,9 @@ verificar("campos luz/ventoinha/aquecedor/pid são booleanos",
           all(isinstance(j[k], bool) for k in ("luz", "ventoinha", "aquecedor", "pid")))
 r = cliente.put("/api/atuadores/luz", json={"estado": True}, headers=CLIENTE)
 verificar("ligar luz", r.status_code == 200 and basedados.obter_atuadores()["luz"])
+j = cliente.get("/api/atuadores", headers=CLIENTE).json
+verificar("app vê luz=True logo a seguir (interruptor não salta para trás)",
+          j["luz"] is True and j["luz_real"] is False)
 r = cliente.post("/api/hardware", json=LEITURAS)
 verificar("o agriot.py recebe luz=True na resposta", r.json["atuadores"]["luz"] is True)
 r = cliente.put("/api/atuadores/pwm", json={"duty": 60, "estado": True}, headers=CLIENTE)
