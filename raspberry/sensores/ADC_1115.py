@@ -25,9 +25,10 @@ i2cbus = SMBus(1)
 # Configuração: Modo single-shot, A0 vs GND, ganho ±4.096V, 128 SPS
 CONFIG = 0b1100001110000011
 
-# Valores de calibração do sensor capacitivo v1.2 (ajusta com os teus valores reais!)
-TENSAO_SECO = 2.80     # 0% humidade (sensor limpo ao ar)
-TENSAO_MOLHADO = 1.25  # 100% humidade (sensor mergulhado em água até à linha branca)
+# Valores de calibração do sensor capacitivo v1.2
+# Provisórios (teste_ligacoes.py de 05/12). Substituir pelos de testes/calibrar_solo.py
+TENSAO_SECO = 2.16     # 0% humidade (sensor limpo ao ar)
+TENSAO_MOLHADO = 1.01  # 100% humidade (sensor mergulhado em água até à linha branca)
 
 
 def write_config_adc():
@@ -66,4 +67,4 @@ if __name__ == "__main__":
     while True:
         humidade, voltage, raw = read_soil_moisture()
         print(f"Humidade Solo: {humidade:5.1f}% | Tensão: {voltage:.4f} V | Raw: {raw}")
-        time.sleep(2) 
+        time.sleep(2)
