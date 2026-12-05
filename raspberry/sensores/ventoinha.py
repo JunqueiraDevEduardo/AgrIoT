@@ -2,10 +2,11 @@
 # Biblioteca da ventoinha Noctua NF-A4x10 5V PWM
 #
 # Ligações:
-#   Preto    -> GND (pino 6 do Pi ou massa comum)
-#   Amarelo  -> +5V (pino 2 ou 4 do Pi)
-#   Verde    -> GPIO23 (pino 16) 
-#   Azul     -> GPIO18 (pino 12) PWM
+#   Preto    -> GND da fonte de 5V dos atuadores, LIGADO TAMBÉM a um GND do Pi
+#               (sem massa comum o PWM e o tacómetro não funcionam)
+#   Amarelo  -> +5V da fonte dos atuadores
+#   Verde    -> GPIO13 (pino 33), com resistência de pull-up (1k-10k) para 3.3V
+#   Azul     -> GPIO12 (pino 32) PWM por hardware
 #
 # Referência de RPM (datasheet Noctua):
 #   0% -> 0 RPM | 20% -> ~1050 | 40% -> ~2150 | 60% -> ~3250 | 80% -> ~4150 | 100% -> ~5000
@@ -19,8 +20,8 @@
 import time
 import pigpio
 
-PWM_PIN = 18           # GPIO18 (PWM)
-TACH_PIN = 23          # Tacómetro (fio verde)
+PWM_PIN = 12           # GPIO12 (PWM, pino 32)
+TACH_PIN = 13          # Tacómetro (fio verde, pino 33)
 PWM_FREQ = 25000       # 25 kHz (vai de 18 a 30)
 PULSES_PER_REV = 2     # 2 pulsos por rotação
 
@@ -70,6 +71,10 @@ def parar():
     cb.cancel()
     pi.stop()
 
+
+# Garante que arranca parada (estado seguro)
+definir_velocidade(0)
+
 if __name__ == "__main__":
     
     duty=100   
@@ -79,4 +84,3 @@ if __name__ == "__main__":
     time.sleep(1)
     rpm = ler_rpm()
     print(f"PWM: {duty:3d}%  |  RPM lidos: {rpm:.0f}")
-    
