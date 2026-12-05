@@ -172,20 +172,34 @@ def sensores():
 
 # ------------------------------------------------------------ atuadores
 def atuadores_json():
-    # junta o que a app pediu (base de dados) com o estado real (agriot.py)
+    # O que a app mostra nos interruptores:
+    #   - luz e modos MANUAIS -> o que foi pedido (o interruptor não "salta" para trás
+    #     enquanto o agriot.py ainda não aplicou o comando, o que demora até 2 s)
+    #   - modos AUTOMÁTICOS (PID / histerese) -> o estado real, porque quem decide é o controlo
+    #   - RPM -> sempre o valor real medido
+    # Os campos *_real têm sempre o estado real enviado pelo agriot.py.
     pedidos = basedados.obter_atuadores()
+    p = basedados.obter_parametros()
+    online = hardware_online()
     with lock:
         hw = dict(hardware)
-    if hardware_online():
-        duty = hw["ventoinha_duty"] or 0.0
+    duty_real = (hw["ventoinha_duty"] or 0.0) if online else 0.0
+    aquecedor_real = bool(hw["aquecedor"]) if online else False
+    luz_real = bool(hw["luz"]) if online else False
+    rpm = int(hw["ventoinha_rpm"] or 0) if online else 0
+
+    luz = pedidos["luz"]
+    if pedidos["pid"]:
+        duty = duty_real
         ventoinha = duty > 0
-        aquecedor = bool(hw["aquecedor"])
-        luz = bool(hw["luz"])
-        rpm = int(hw["ventoinha_rpm"] or 0)
     else:
-        # sem hardware: mostra o que foi pedido, mas sem velocidade
-        duty, rpm = 0.0, 0
-        ventoinha, aquecedor, luz = pedidos["ventoinha"], pedidos["aquecedor"], pedidos["luz"]
+        duty = p["duty_manual"] if pedidos["ventoinha"] else 0.0
+        ventoinha = pedidos["ventoinha"]
+    if pedidos["histerese"]:
+        aquecedor = aquecedor_real
+    else:
+        aquecedor = pedidos["aquecedor"]
+
     return {
         "luz": luz,
         "ventoinha": ventoinha,
@@ -195,7 +209,10 @@ def atuadores_json():
         "ventoinha_duty": round(duty, 1),
         "ventoinha_rpm": rpm,
         "pwm": pedidos["ventoinha"] and not pedidos["pid"],
-        "online": hardware_online(),
+        "online": online,
+        "luz_real": luz_real,
+        "aquecedor_real": aquecedor_real,
+        "ventoinha_duty_real": round(duty_real, 1),
     }
 
 
@@ -391,10 +408,11 @@ def relatorio(estufa):
         "Sensor BME280 (I2C 0x76)": ok("bme280", "Operacional"),
         "Conversor ADS1115 (I2C 0x48)": ok("ads1115", "Operacional"),
         "Display OLED SSD1306 (I2C 0x3C)": ok("oled", "Operacional"),
-        "PWM Ventoinha (GPIO12)": f"{a['ventoinha_duty']:.0f} % (25 kHz)" if a["ventoinha"] else "Desligada",
+        # diagnóstico: sempre o estado REAL aplicado no hardware
+        "PWM Ventoinha (GPIO12)": f"{a['ventoinha_duty_real']:.0f} % (25 kHz)" if a["ventoinha_duty_real"] > 0 else "Desligada",
         "Tacómetro (GPIO13)": f"{a['ventoinha_rpm']} RPM",
-        "Relé Aquecedor (GPIO17)": "Ligado" if a["aquecedor"] else "Desligado",
-        "LED (GPIO16)": "Ligado" if a["luz"] else "Desligado",
+        "Relé Aquecedor (GPIO17)": "Ligado" if a["aquecedor_real"] else "Desligado",
+        "LED (GPIO16)": "Ligado" if a["luz_real"] else "Desligado",
     }
 
     return jsonify(
