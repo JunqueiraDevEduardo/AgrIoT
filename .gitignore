@@ -10,3 +10,7 @@ venv/
 .venv/
 .DS_Store
 .DS_Store
+*.db
+*.db-wal 
+*.db-shm 
+
