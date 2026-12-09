@@ -1,7 +1,7 @@
 # ==================================================
 # agriot.py - Programa central do hardware da estufa AgrIoT
 #
-# Correr (dentro de ~/agriot/raspberry), com o servidor.py já a correr:
+# Debug (dentro de ~/agriot/raspberry), com o servidor.py já a correr:
 #   python3 agriot.py
 #
 # Segue os fluxogramas do relatório (figuras 3.1 e 3.2), com estas correções:
@@ -10,19 +10,24 @@
 #   - modos manuais (ventoinha e aquecedor comandados pela app)
 #   - relé e ventoinha nunca ligados ao mesmo tempo
 #
-# NÃO mexe na base de dados: fala com o servidor.py por HTTP (127.0.0.1:5000).
-# Se o servidor não responder, continua a controlar com os últimos valores recebidos.
+# agriot.py não está a interagir com a base de dados: apenas comunica com o servidor.py por HTTP (127.0.0.1:5000).
+# Se o servidor.py não responder, continua a controlar com os últimos valores recebidos.
 # ==================================================
 
+#modules
 import json
 import os
 import signal
 import sys
 import time
+#extensive library for opening URLs
 import urllib.request
 
+#package sensors 
 PASTA = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(PASTA, "sensores"))
+
+#files sensors 
 
 # Os atuadores primeiro: ao serem importados ficam logo desligados (estado seguro)
 import aquecimento
