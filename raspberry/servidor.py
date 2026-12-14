@@ -31,12 +31,13 @@
 # ==================================================
 
 #Imports modules
+import os#filesystem path resolution for optional static Kotlin Web dashboard serving
 import secrets#cryptographic session tokens
 import threading#mutex lock for shared data
 import time#current time and timestamps
 from functools import wraps#decorator for route functions
 
-from flask import Flask, g, jsonify, request#import Flask and related functions for web server
+from flask import Flask, g, jsonify, make_response, request, send_from_directory#import Flask and related functions for web server
 
 try:
     import basedados#direct import when running python3 servidor.py or tests inside raspberry/
@@ -62,9 +63,42 @@ LIMITES = {                  # parameter limits in PID, for safety and stability
 
 app = Flask(__name__)
 
+# Directory containing the compiled 100% Kotlin/JS Web Dashboard bundle (built via web/ Gradle project).
+WEB_DIST_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "web", "build", "dist", "js", "productionExecutable")
+)
+
 from flask.json.provider import DefaultJSONProvider# Define a custom JSON provider
 if isinstance(app.json, DefaultJSONProvider):# Check if the app's JSON provider is the default one
     app.json.ensure_ascii = False# Set ensure_ascii to False to allow non-ASCII characters in JSON responses
+
+
+@app.before_request
+def tratar_preflight_cors():
+    # Answers browser CORS preflight (OPTIONS) requests for the Kotlin Web Dashboard
+    # when hosted on GitHub Pages or another local/Tailscale origin.
+    if request.method == "OPTIONS":
+        resp = make_response("", 204)
+        resp.headers["Access-Control-Allow-Origin"] = request.headers.get("Origin", "*")
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+        resp.headers["Access-Control-Allow-Private-Network"] = "true"
+        resp.headers["Access-Control-Max-Age"] = "600"
+        return resp
+    return None
+
+
+@app.after_request
+def adicionar_cabecalhos_cors(resp):
+    # Attaches standard CORS + Chrome Private Network Access headers to every API response
+    # so the Kotlin/JS Web Dashboard can communicate smoothly with Flask over Tailscale.
+    origin = request.headers.get("Origin")
+    resp.headers["Access-Control-Allow-Origin"] = origin if origin else "*"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+    resp.headers["Access-Control-Allow-Private-Network"] = "true"
+    resp.headers["Vary"] = "Origin"
+    return resp
 
 tokens = {}                  # token -> id of the logged-in user, for session management and authentication, user ID in memory(restarting the server invalidates all tokens, requiring re-login again).
 lock = threading.Lock()# Lock for thread-safe operations, synchronization of shared data access between threads, to avoid race conditions and data corruption.
@@ -639,6 +673,35 @@ def receber_evento():
     nivel = str(d.get("nivel", "INFO")).upper()
     basedados.registar_evento("agriot", nivel, str(d.get("mensagem", "")))
     return jsonify(ok=True)
+
+
+# ------------------------------------------------------------ KOTLIN WEB DASHBOARD STATIC ROUTES
+
+@app.get("/")
+def servir_web_index():
+    # Serves the compiled Kotlin/JS Web Dashboard directly from the Raspberry Pi
+    # at http://<tailscale-ip>:5000/ when web/build/dist/js/productionExecutable exists.
+    if os.path.isfile(os.path.join(WEB_DIST_DIR, "index.html")):
+        return send_from_directory(WEB_DIST_DIR, "index.html")
+    return jsonify(
+        servico="AgrIoT Flask REST API",
+        web_compilada=False,
+        instrucao="Build the Kotlin Web Dashboard inside web/ (./gradlew browserProductionWebpack) or open the GitHub Pages URL.",
+    )
+
+
+@app.get("/<path:ficheiro>")
+def servir_web_ficheiro(ficheiro):
+    # Serves static assets (e.g., agriot-web.js) compiled by the Kotlin/JS Gradle build.
+    # Never shadows /api/* routes.
+    if ficheiro.startswith("api/"):
+        return jsonify(erro="Rota não encontrada"), 404
+    caminho = os.path.join(WEB_DIST_DIR, ficheiro)
+    if os.path.isfile(caminho):
+        return send_from_directory(WEB_DIST_DIR, ficheiro)
+    if os.path.isfile(os.path.join(WEB_DIST_DIR, "index.html")):
+        return send_from_directory(WEB_DIST_DIR, "index.html")
+    return jsonify(erro="Recurso não encontrado"), 404
 
 
 # ------------------------------------------------------------ STARTUP MAIN servidor.py

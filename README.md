@@ -6,6 +6,7 @@
   <img src="https://img.shields.io/badge/Hardware-Raspberry%20Pi%203%20B%2B-2E7D3A?style=for-the-badge&logo=raspberrypi&logoColor=white" alt="Raspberry Pi"/>
   <img src="https://img.shields.io/badge/Backend-Python%203%20%2B%20Flask%203.1-1F5E7A?style=for-the-badge&logo=python&logoColor=white" alt="Python Flask"/>
   <img src="https://img.shields.io/badge/Mobile-Kotlin%202.0%20Android-5A3E9B?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Android"/>
+  <img src="https://img.shields.io/badge/Web-100%25%20Kotlin%2FJS%20IR-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Web"/>
   <img src="https://img.shields.io/badge/Control-SICOC%20Discrete%20PID-2B6CB0?style=for-the-badge" alt="SICOC PID"/>
   <img src="https://img.shields.io/badge/Network-Tailscale%20VPN-B45F06?style=for-the-badge" alt="Tailscale"/>
   <img src="https://img.shields.io/badge/Milestone-R3%20Final%20Implementation-14532D?style=for-the-badge" alt="R3 Final"/>
@@ -28,6 +29,7 @@ Academic engineering project developed for **LAMEC (Laboratório de Mecatrónica
 - [Hardware Design, Electrical Schematic, BOM & Real Prototypes (R2 → R3)](#hardware--wiring-map)
 - [Raspberry Pi Boot & Control Cycle Flowcharts (R2 Baseline → R3)](#raspberry-pi-boot--control-cycle-flowcharts)
 - [Android App Features & Software Suite (`android/AgrIoTV2/`)](#android-app-features)
+- [100% Kotlin Web Console & GitHub Pages Workflow (`web/`)](#kotlin-web-console--github-pages-workflow)
 - [Built-In Safety Protections](#built-in-safety-protections)
 - [Multi-Greenhouse Access & Roles](#multi-greenhouse-access--roles)
 - [Project Structure](#project-structure)
@@ -86,7 +88,7 @@ AgrIoT **R3** is cleanly separated into **4 independent layers** so that a failu
 
 | Layer | Component | What It Does |
 | :---: | :--- | :--- |
-| **1** | **Android App (Kotlin)**<br>`android/AgrIoTV2/` | Displays live 2-second readings, pinch-to-zoom charts, manual PWM control, SICOC PID / Hysteresis tuning, Agronomy VPD & CSV analytics, live logs, user management, and exportable A4 technical PDF reports. |
+| **1** | **Android App & Web Console (100% Kotlin)**<br>`android/AgrIoTV2/` & `web/` | Native Android app + Kotlin Multiplatform Web Console (`Kotlin/JS IR`) displaying live 2-second readings, zoomable charts, manual PWM, SICOC PID / Hysteresis tuning, Agronomy VPD & CSV analytics, live logs, user management, and A4 technical PDF reports. |
 | **2** | **Flask REST API**<br>`raspberry/servidor.py` | Connects the Android app, database, and Raspberry Pi hardware. Handles Bearer-token authentication, Admin/User permissions, live telemetry caching, and 60-second history saving. |
 | **3** | **SQLite Database**<br>`raspberry/basedados.py` | Persists users (salted Werkzeug `scrypt` hashes), sensor history, actuator states, control parameters, and system event logs in **WAL mode** with automatic **30-day retention**. |
 | **4** | **Hardware Controller**<br>`raspberry/agriot.py` | Runs a deterministic **2-second control loop** reading all I2C/GPIO sensors, executing SICOC PID & Hysteresis control, updating the local OLED display, and keeping safe defaults if offline. |
@@ -319,6 +321,18 @@ Built in **100% Kotlin** (`minSdk 24`, `compileSdk 34`, **English by default** w
 
 ---
 
+## Kotlin Web Console & GitHub Pages Workflow
+
+> 🌐 **Dedicated Web Console Docs:** See [`web/README.md`](web/README.md) for architecture, build steps, and GitHub Pages setup.
+
+To bring the full AgrIoT experience to **any desktop or mobile browser** (Windows, macOS, Linux, iOS) using **100% pure Kotlin** (no JavaScript or CSS source files), the repository includes a standalone **Kotlin Multiplatform (`js(IR)`)** Web Console inside [`web/`](web/):
+
+- **100% Live Telemetry & Feature Parity:** Mirrors the Android app with 2-second live polling, zoomable (`1×–8×`) SVG charts (30-min Multi-Series, SICOC PID, Hysteresis, `0–5000 RPM` PWM), high-contrast PWM presets, SICOC Control Studio (Schur $|z_p|<1$ + Digital ZN), Agronomy Dew Point / VPD + `.csv` export, Live SQLite Logs Console, RBAC (`Estufa #1/#2`), bilingual **EN/PT**, and Admin **A4 print/PDF** diagnostic reports.
+- **CORS & Direct Raspberry Pi Serving:** Both `raspberry/servidor.py` and `android/AgrIoTV2/server/app.py` include CORS + Chrome Private Network Access headers and automatically serve `web/build/dist/js/productionExecutable/` at `/` (`http://100.94.67.33:5000/`).
+- **Automated GitHub Actions CI/CD:** [`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml) automatically compiles `gradle jsBrowserDistribution` (JDK 21 + Gradle 8.9) on pushes to `main` and publishes the live static site to **GitHub Pages**.
+
+---
+
 ## Built-In Safety Protections
 
 1. **Safe Boot & Clean Shutdown:** All actuators initialize **OFF** at startup and are forced **OFF** immediately on `Ctrl+C`, `SIGTERM`, or unexpected errors.
@@ -362,6 +376,12 @@ AgrIoT/
 │   ├── app/                  # Bilingual Kotlin Android app (live charts, SICOC math, Software Suite, A4 PDF reports)
 │   ├── gradle/               # Gradle 8.9 version catalog (Kotlin 2.0.21, AGP 8.7.3)
 │   └── server/               # Optional standalone PC dev server aligned with agriot.py
+├── web/                      # 100% Kotlin Multiplatform (JS/IR) Web Console (zero JS/CSS sources)
+│   ├── README.md             # Web Console architecture, build & GitHub Pages deployment guide
+│   ├── build.gradle.kts      # Kotlin 2.0.21 Multiplatform JS(IR) production webpack config
+│   └── src/jsMain/kotlin/    # Pure Kotlin UI, SVG charts, SICOC math, VPD analytics & REST client
+├── .github/workflows/
+│   └── deploy-web.yml        # Automated CI/CD workflow compiling web/ and deploying to GitHub Pages
 ├── SICOC-Info-PID/           # ISEP SICOC reference lectures & MATLAB discretization examples
 ├── requirements.txt          # Pinned Python 3 production dependencies for Raspberry Pi
 └── sync.sh                   # Automatic Raspberry Pi Git synchronization script

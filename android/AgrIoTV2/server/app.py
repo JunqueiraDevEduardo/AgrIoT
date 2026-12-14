@@ -18,6 +18,7 @@ Executar:  pip install -r requirements.txt && python app.py      (escuta em 0.0.
 Initial credentials: AGRIOT-SYSADMIN (Estufa #1, Estufa #2) | PEDRO_PINTO (Estufa #1) | EDUARDO_JUNQUEIRA (Estufa #2)
 """
 import math
+import os
 import random
 import secrets
 import sqlite3
@@ -25,7 +26,7 @@ import threading
 import time
 from functools import wraps
 
-from flask import Flask, g, jsonify, request
+from flask import Flask, g, jsonify, make_response, request, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 
 DB = "agriot.db"
@@ -40,6 +41,57 @@ LIMITES = {
     "n": (1.0, 50.0),
 }
 app = Flask(__name__)
+WEB_DIST_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "..", "web", "build", "dist", "js", "productionExecutable")
+)
+
+
+@app.before_request
+def handle_cors_preflight():
+    # Answers CORS preflight OPTIONS requests from the Kotlin/JS Web Dashboard.
+    if request.method == "OPTIONS":
+        resp = make_response("", 204)
+        resp.headers["Access-Control-Allow-Origin"] = request.headers.get("Origin", "*")
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+        resp.headers["Access-Control-Allow-Private-Network"] = "true"
+        resp.headers["Access-Control-Max-Age"] = "600"
+        return resp
+    return None
+
+
+@app.after_request
+def add_cors_headers(resp):
+    # Enables cross-origin API access for the Kotlin/JS Web Dashboard during local or Tailscale use.
+    origin = request.headers.get("Origin")
+    resp.headers["Access-Control-Allow-Origin"] = origin if origin else "*"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+    resp.headers["Access-Control-Allow-Private-Network"] = "true"
+    resp.headers["Vary"] = "Origin"
+    return resp
+
+
+@app.get("/")
+def serve_web_index():
+    # Serves the compiled Kotlin/JS Web Dashboard directly on localhost:5000 when built.
+    if os.path.isfile(os.path.join(WEB_DIST_DIR, "index.html")):
+        return send_from_directory(WEB_DIST_DIR, "index.html")
+    return jsonify(servico="AgrIoT Dev Server", web_compilada=False)
+
+
+@app.get("/<path:filename>")
+def serve_web_asset(filename):
+    # Serves compiled Kotlin/JS Web assets while preserving all /api/* endpoints.
+    if filename.startswith("api/"):
+        return jsonify(erro="Rota não encontrada"), 404
+    if os.path.isfile(os.path.join(WEB_DIST_DIR, filename)):
+        return send_from_directory(WEB_DIST_DIR, filename)
+    if os.path.isfile(os.path.join(WEB_DIST_DIR, "index.html")):
+        return send_from_directory(WEB_DIST_DIR, "index.html")
+    return jsonify(erro="Recurso não encontrado"), 404
+
+
 tokens = {}
 lock = threading.Lock()
 
