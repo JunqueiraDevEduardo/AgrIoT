@@ -1,32 +1,39 @@
-# AgrIoT v2 (app Android + servidor Flask)
+# AgrIoT v2 — Android App (Kotlin) & Development Server
 
-Novidades face à v1 (segundo o relatório R2):
-- **Simulações Térmicas e Controlo PWM em Tempo Real (PwmSim, PidSim, HistSim)**:
-  - Nova simulação gráfica interativa da ventoinha por **PWM** (`PwmSim`) no ecrã PWM: gráfico em tempo real (`LineChartView`) com curva de temperatura, alvo térmico e saída PWM, métricas de RPM, temperatura de equilíbrio e taxa de variação térmica (°C/min), botões PAUSAR e REPOR.
-  - Ajuste suave e sem congelamento: `PidSim`, `HistSim` e `PwmSim` agora utilizam janela deslizante contínua, permitindo que as simulações corram sem parar abruptamente aos 300 pontos.
-- **Suporte Bilingue e Ecrã de Definições (Português / English)**:
-  - Novo botão de definições na barra superior (Início, Login e Admin) que abre o diálogo de **Definições / Settings**.
-  - Permite alternar com um toque entre **Português (🇵🇹)** e **English (🇬🇧)**, aplicando o idioma e atualizando imediatamente toda a interface, navegação e relatórios.
-  - Atalho integrado para configuração do endereço do servidor Flask / Tailscale.
-- **Controlo PWM Manual da Ventoinha**:
-  - Nova aba **PWM** na barra inferior (banner em baixo) e atalho no Início, com monitorização em tempo real de Duty Cycle (%) e Tacómetro (RPM, GPIO13).
-  - Regulação manual contínua por slider (0 a 100%) e botões de atalho (0%, 25%, 50%, 75%, 100%), permitindo regular as rotações sem ficar limitado a 100%.
-  - Em **Atuadores**: interruptor **PWM on/off** e barra de regulação para ajuste imediato da velocidade da ventoinha.
-  - Bloqueio automático com aviso quando o controlo PID estiver ativo.
-- **Gerador de Relatórios das Estufas (Exclusivo Administrador)**:
-  - Disponível na aba **Admin** para gerar relatórios detalhados sobre a **Estufa #1**, **Estufa #2**, **Estufa #3** ou **Todas as Estufas (Consolidado)**.
-  - Abrange: Condições ambientais e sensores (temperatura atual/mín/máx/média, humidade ar, solo capacitivo, pressão), estado de todos os atuadores e PWM, parâmetros das malhas de controlo PID e Histerese, lista de utilizadores atribuídos, diagnóstico de hardware e alertas de desvios.
-  - Suporte a pré-visualização, cópia para a área de transferência e exportação/partilha direta via Android Sharesheet.
-- Nova aba **Histerese** na barra inferior, ao lado do PID, com simulação do aquecimento por histerese
-  (relé liga em T < Tset − h, desliga em T ≥ Tset; sliders de Setpoint e h; PAUSAR/REPOR).
-- **Atuadores**: novo cartão Histerese (on/off). Com o PID ligado a ventoinha passa a automática (e mostra duty % e RPM);
-  com a histerese ligada o aquecedor passa a automático.
-- **PID corrigido**: e = T − Tset, a ventoinha só atua quando T > Tset (só arrefece), fórmula do relatório (Kp, Ki·Ts·Σe, Kd·Δe/Ts).
-  O setpoint é partilhado entre PID e histerese.
-- Sensores: legenda BME280 (temperatura, humidade, pressão) e ADS1115 (solo capacitivo).
-- Servidor: rotas /api/histerese, estado safe no arranque, parâmetros guardados na BD, relé e ventoinha nunca em simultâneo.
-  Mapa de hardware (BME280 0x76, ADS1115 0x48, OLED 0x3C, PWM GPIO12, tacómetro GPIO13, relé, LED) na classe Hardware.
+Bilingual (**English default** / **Portuguese**) Kotlin companion application for the **AgrIoT** Smart Greenhouse system (`ISEP — LAMEC`).
 
-Abrir a app: pasta em ~/AndroidStudioProjects/AgrIoT > Android Studio > Open > jbr-21 > Sync > Run.
-Contas iniciais configuradas em `raspberry/basedados.py`: `AGRIOT-SYSADMIN` (`Estufa #1, Estufa #2`), `PEDRO_PINTO` (`Estufa #1`) e `EDUARDO_JUNQUEIRA` (`Estufa #2`). Servidor: pressão longa no logótipo do login.
-Servidor: cd server && pip3 install -r requirements.txt && python3 app.py
+## Key Capabilities
+
+- **100% Live Telemetry (Zero Simulations):** Connects directly to `raspberry/servidor.py` over Tailscale (`http://100.94.67.33:5000` by default) and polls real sensor readings, actuator states, and tachometer RPM every 2 seconds.
+- **Multi-Greenhouse Role Access:**
+  - `Estufa #1`: Full live monitoring and control (`PEDRO_PINTO` & `AGRIOT-SYSADMIN`).
+  - `Estufa #2`: Reserved future greenhouse with no hardware connected yet (`EDUARDO_JUNQUEIRA` & `AGRIOT-SYSADMIN`); hardware tabs remain locked with a clear status banner.
+  - `AGRIOT-SYSADMIN`: Full access to switch between `Estufa #1` and `Estufa #2`, manage user accounts, and export technical PDF reports.
+- **Pinch-to-Zoom Interactive Charts (`LineChartView.kt`):** Two-finger zoom, pan, and double-tap reset across:
+  - **Sensors (30-min rolling window):** All 4 sensors (Temperature, Air Humidity, Soil Moisture, Pressure) + all 3 actuators (Fan PWM %, Heater Relay, LED) in distinct colors.
+  - **SICOC Practical Discrete PID:** Live temperature, setpoint, fan PWM %, filter coefficient $N$ slider, and live analytical SICOC model readout ($T_s, T_i, T_d, T_t, a_d, b_d, C_1, C_2, C_3$).
+  - **Hysteresis Heating:** Live temperature, setpoint, deadband lower limit $T_{\text{set}} - h$, and real relay transitions.
+  - **Manual PWM Fan (25 kHz / 0–5000 RPM):** Live tachometer RPM & duty curve, high-contrast quick presets (`OFF`, `25%`, `50%`, `75%`, `100%`), and PID interlock warning.
+- **Admin-Only Technical PDF Reports (`ReportPdfGenerator.kt`):** Multi-page A4 PDF with calendar date, clock timestamp, environmental telemetry, psychrometric Dew Point & VPD (kPa), SICOC digital PID stability verification, hardware diagnostics, authorized users, alerts, and complete error/event logs. Open or share directly via `FileProvider`.
+
+## Opening & Building in Android Studio
+
+1. Open `android/AgrIoTV2` in **Android Studio**.
+2. Set **Gradle JDK** to **JDK 21** (e.g., JetBrains Runtime 21 or OpenJDK 21 — Gradle 8.9 requires JDK 17–21).
+3. Sync Gradle and run on an emulator or Android device (`minSdk 24`, `compileSdk 34`).
+4. Configure the Flask server URL via the **Settings** gear icon (or long-press the logo on the Login screen).
+
+## Standalone Development Server (Optional)
+
+To test the app on a PC without the Raspberry Pi attached:
+
+```bash
+cd android/AgrIoTV2/server
+pip install -r requirements.txt
+python3 app.py
+```
+
+Initial accounts seeded in `raspberry/basedados.py`:
+- `AGRIOT-SYSADMIN` (`admin`, `Estufa #1, Estufa #2`)
+- `PEDRO_PINTO` (`utilizador`, `Estufa #1`)
+- `EDUARDO_JUNQUEIRA` (`utilizador`, `Estufa #2`)

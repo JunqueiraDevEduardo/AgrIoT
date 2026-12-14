@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540" role="img" aria-label="AgrIoT System Architecture Diagram">
+  <defs>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2E7D3A"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2B6CB0"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10261A"/>
+    </marker>
+    <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#10261A" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="540" rx="18" fill="#F5F9F6" stroke="#D5E3D8" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1200" height="62" rx="18" fill="#10261A"/>
+  <rect x="0" y="44" width="1200" height="18" fill="#10261A"/>
+  <text x="32" y="38" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">AgrIoT — 4-Layer Decoupled System Architecture</text>
+  <text x="1168" y="38" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#A7D7B2">Android (Kotlin) ↔ Flask API ↔ SQLite WAL ↔ Raspberry Pi</text>
+
+  <!-- LAYER 1: ANDROID APP -->
+  <g transform="translate(28, 92)" filter="url(#cardShadow)">
+    <rect width="265" height="390" rx="14" fill="#FFFFFF" stroke="#5A3E9B" stroke-width="2"/>
+    <rect width="265" height="48" rx="14" fill="#5A3E9B"/>
+    <rect x="0" y="32" width="265" height="16" fill="#5A3E9B"/>
+    <text x="132" y="24" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="700" fill="#E3D7FF">LAYER 1 · MOBILE CLIENT</text>
+    <text x="132" y="41" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="800" fill="#FFFFFF">Android App (Kotlin)</text>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12.5" fill="#1F2D24">
+      <rect x="16" y="64" width="233" height="50" rx="8" fill="#F4F0FA"/>
+      <text x="26" y="84" font-weight="700" fill="#4A2D8F">Live Telemetry &amp; 30m Charts</text>
+      <text x="26" y="102" font-size="11" fill="#4E5D53">Pinch-to-zoom, pan &amp; double-tap reset</text>
+
+      <rect x="16" y="124" width="233" height="50" rx="8" fill="#F4F0FA"/>
+      <text x="26" y="144" font-weight="700" fill="#4A2D8F">Control Tuning &amp; Manual PWM</text>
+      <text x="26" y="162" font-size="11" fill="#4E5D53">SICOC PID (Kp,Ki,Kd,N) · Hysteresis · 0–5000 RPM</text>
+
+      <rect x="16" y="184" width="233" height="50" rx="8" fill="#F4F0FA"/>
+      <text x="26" y="204" font-weight="700" fill="#4A2D8F">Multi-Greenhouse &amp; Roles</text>
+      <text x="26" y="222" font-size="11" fill="#4E5D53">Estufa #1 (Live) · Estufa #2 (Future) · Admin</text>
+
+      <rect x="16" y="244" width="233" height="50" rx="8" fill="#F4F0FA"/>
+      <text x="26" y="264" font-weight="700" fill="#4A2D8F">Technical A4 PDF Reports</text>
+      <text x="26" y="282" font-size="11" fill="#4E5D53">Dew Point/VPD · SICOC Check · Error Logs</text>
+
+      <rect x="16" y="304" width="233" height="68" rx="8" fill="#EDE7F6" stroke="#B39DDB"/>
+      <text x="26" y="324" font-weight="700" font-size="11.5" fill="#4A2D8F">Bilingual EN (default) / PT</text>
+      <text x="26" y="342" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#311B92">android/AgrIoTV2/app/</text>
+      <text x="26" y="359" font-size="10.5" fill="#4E5D53">Zero simulations · 100% live backend</text>
+    </g>
+  </g>
+
+  <!-- ARROW 1 <-> 2 (Tailscale) -->
+  <g>
+    <line x1="295" y1="220" x2="383" y2="220" stroke="#2B6CB0" stroke-width="3" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)"/>
+    <rect x="299" y="176" width="82" height="36" rx="8" fill="#EBF4FF" stroke="#2B6CB0" stroke-width="1.2"/>
+    <text x="340" y="191" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="800" fill="#1E4E8C">Tailscale VPN</text>
+    <text x="340" y="205" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#2B6CB0">HTTP / JSON</text>
+  </g>
+
+  <!-- LAYER 2: FLASK API SERVER -->
+  <g transform="translate(388, 92)" filter="url(#cardShadow)">
+    <rect width="275" height="226" rx="14" fill="#FFFFFF" stroke="#2B6CB0" stroke-width="2"/>
+    <rect width="275" height="48" rx="14" fill="#2B6CB0"/>
+    <rect x="0" y="32" width="275" height="16" fill="#2B6CB0"/>
+    <text x="137" y="24" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="700" fill="#D6EAFF">LAYER 2 · REST API GATEWAY</text>
+    <text x="137" y="41" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="800" fill="#FFFFFF">raspberry/servidor.py</text>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" fill="#1F2D24">
+      <text x="18" y="74" font-weight="700" fill="#1E4E8C">• Flask 3.1.3 on 0.0.0.0:5000 (Threaded)</text>
+      <text x="18" y="96">• Bearer Token Auth + Admin/User RBAC</text>
+      <text x="18" y="118">• Thread-safe live telemetry cache (2 s)</text>
+      <text x="18" y="140">• Saves telemetry to SQLite every 60 s</text>
+      <text x="18" y="162">• Hardware endpoints locked to localhost</text>
+      <rect x="16" y="176" width="243" height="36" rx="8" fill="#EBF4FF"/>
+      <text x="137" y="198" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#1E4E8C">Sole Owner of Database Access</text>
+    </g>
+  </g>
+
+  <!-- ARROW 2 <-> 3 (SQLite) -->
+  <line x1="525" y1="322" x2="525" y2="356" stroke="#10261A" stroke-width="2.5" marker-start="url(#arrowDark)" marker-end="url(#arrowDark)"/>
+
+  <!-- LAYER 3: SQLITE DATABASE -->
+  <g transform="translate(388, 360)" filter="url(#cardShadow)">
+    <rect width="275" height="122" rx="14" fill="#FFFFFF" stroke="#10261A" stroke-width="2"/>
+    <rect width="275" height="40" rx="14" fill="#10261A"/>
+    <rect x="0" y="26" width="275" height="14" fill="#10261A"/>
+    <text x="137" y="26" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="800" fill="#FFFFFF">LAYER 3 · basedados.py → agriot.db</text>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" fill="#1F2D24">
+      <text x="16" y="61" font-weight="700">• SQLite WAL Mode (power-loss safe)</text>
+      <text x="16" y="80">• 5 Tables: users, readings, actuators, params, logs</text>
+      <text x="16" y="99">• Salted Werkzeug scrypt hashes · 30-day retention</text>
+      <text x="16" y="115" font-size="10.5" fill="#2E7D3A" font-weight="700">• Resets manual fan &amp; heater to OFF on startup</text>
+    </g>
+  </g>
+
+  <!-- ARROW 2 <-> 4 (Localhost 2s) -->
+  <g>
+    <line x1="666" y1="220" x2="754" y2="220" stroke="#2E7D3A" stroke-width="3" marker-start="url(#arrowGreen)" marker-end="url(#arrowGreen)"/>
+    <rect x="668" y="172" width="86" height="40" rx="8" fill="#E8F3EA" stroke="#2E7D3A" stroke-width="1.2"/>
+    <text x="711" y="188" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="800" fill="#1B4332">127.0.0.1</text>
+    <text x="711" y="203" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10" font-weight="700" fill="#2E7D3A">Every 2.0 s</text>
+  </g>
+
+  <!-- LAYER 4: HARDWARE CONTROLLER + SENSORS/ACTUATORS -->
+  <g transform="translate(760, 92)" filter="url(#cardShadow)">
+    <rect width="412" height="390" rx="14" fill="#FFFFFF" stroke="#2E7D3A" stroke-width="2"/>
+    <rect width="412" height="48" rx="14" fill="#2E7D3A"/>
+    <rect x="0" y="32" width="412" height="16" fill="#2E7D3A"/>
+    <text x="206" y="24" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="700" fill="#D7EEDC">LAYER 4 · REAL-TIME HARDWARE LOOP</text>
+    <text x="206" y="41" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="800" fill="#FFFFFF">raspberry/agriot.py + sensores/</text>
+
+    <!-- Sub-header -->
+    <rect x="16" y="60" width="380" height="36" rx="8" fill="#E8F3EA"/>
+    <text x="206" y="76" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="700" fill="#1B4332">Deterministic 2 s Control Cycle · Autonomous Fallback</text>
+    <text x="206" y="90" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10" fill="#2E7D3A">Runs safely with last parameters even if Flask server goes offline</text>
+
+    <!-- Sensors Column -->
+    <text x="22" y="118" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="800" fill="#2B6CB0">I2C SENSORS &amp; DISPLAY</text>
+
+    <rect x="16" y="126" width="184" height="62" rx="8" fill="#F0F7FF" stroke="#BCD7F5"/>
+    <text x="26" y="145" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" fill="#1E4E8C">BME280 (I2C 0x76)</text>
+    <text x="26" y="162" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" fill="#4A5568">Air Temp, Humidity, Pressure</text>
+    <text x="26" y="177" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#2B6CB0">Auto-reinit every 30 s</text>
+
+    <rect x="16" y="196" width="184" height="62" rx="8" fill="#F5F0FF" stroke="#D3BFF5"/>
+    <text x="26" y="215" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" fill="#553C9A">ADS1115 (I2C 0x48)</text>
+    <text x="26" y="232" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" fill="#4A5568">Capacitive Soil Moisture</text>
+    <text x="26" y="247" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6B46C1">5-sample median filter</text>
+
+    <rect x="16" y="266" width="184" height="62" rx="8" fill="#F1F8F3" stroke="#C0DFC7"/>
+    <text x="26" y="285" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" fill="#1B4332">OLED SSD1306 (0x3C)</text>
+    <text x="26" y="302" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" fill="#4A5568">128×64 Multi-Page UI</text>
+    <text x="26" y="317" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#2E7D3A">Button on GPIO11</text>
+
+    <!-- Actuators Column -->
+    <text x="218" y="118" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="800" fill="#C62828">GPIO ACTUATORS</text>
+
+    <rect x="212" y="126" width="184" height="62" rx="8" fill="#E6FFFA" stroke="#81E6D9"/>
+    <text x="222" y="145" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" fill="#234E52">5V PWM Fan (GPIO12)</text>
+    <text x="222" y="162" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" fill="#4A5568">25 kHz PWM + SICOC PID</text>
+    <text x="222" y="177" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#00897B">Tachometer GPIO13 (RPM)</text>
+
+    <rect x="212" y="196" width="184" height="62" rx="8" fill="#FFF5F5" stroke="#FEB2B2"/>
+    <text x="222" y="215" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" fill="#9B2C2C">30W Heater (GPIO17)</text>
+    <text x="222" y="232" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" fill="#4A5568">Relay COM-NO · Hysteresis</text>
+    <text x="222" y="247" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#C62828">Cutoff at T ≥ 45.0 °C</text>
+
+    <rect x="212" y="266" width="184" height="62" rx="8" fill="#FFFAF0" stroke="#FBD38D"/>
+    <text x="222" y="285" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" fill="#9C4221">Grow LED (GPIO16)</text>
+    <text x="222" y="302" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" fill="#4A5568">Manual App Switching</text>
+    <text x="222" y="317" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#B45F06">Safe OFF on boot/exit</text>
+
+    <!-- Bottom Safety Strip -->
+    <rect x="16" y="340" width="380" height="36" rx="8" fill="#FDE8E8" stroke="#E53E3E"/>
+    <text x="206" y="362" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="800" fill="#9B2C2C">SAFETY: Heater &amp; Fan Never Run Together · Sensor Fault → Heater OFF</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="600" y="518" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" fill="#5B6460">AgrIoT Architecture · Clean separation between Mobile UI, REST API/Persistence, and Deterministic Hardware Control</text>
+</svg>
