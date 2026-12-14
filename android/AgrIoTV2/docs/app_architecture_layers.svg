@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="AgrIoT Android Kotlin Layered Software Architecture">
+  <defs>
+    <marker id="arrDown" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10261A"/>
+    </marker>
+    <filter id="s" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#10261A" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="520" rx="18" fill="#F5F9F6" stroke="#D5E3D8" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect width="1200" height="58" rx="18" fill="#10261A"/>
+  <rect y="40" width="1200" height="18" fill="#10261A"/>
+  <text x="30" y="36" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="21" font-weight="800" fill="#FFFFFF">AgrIoT Mobile App — Layered Kotlin Software Architecture</text>
+  <text x="1170" y="36" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#A7D7B2">pt.isep.agriot · 100% Kotlin 2.0 · API 24–34</text>
+
+  <!-- PRESENTATION LAYER -->
+  <g transform="translate(28, 78)" filter="url(#s)">
+    <rect width="1144" height="128" rx="14" fill="#FFFFFF" stroke="#5A3E9B" stroke-width="2"/>
+    <rect width="210" height="128" rx="14" fill="#5A3E9B"/>
+    <rect x="194" width="16" height="128" fill="#5A3E9B"/>
+    <text x="105" y="54" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" font-weight="700" fill="#E3D7FF">LAYER 1</text>
+    <text x="105" y="76" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF">Presentation UI</text>
+    <text x="105" y="96" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#D1C4E9">Activities · Fragments</text>
+
+    <rect x="228" y="16" width="215" height="96" rx="10" fill="#F4F0FA" stroke="#D1C4E9"/>
+    <text x="240" y="37" font-family="-apple-system, sans-serif" font-size="12.5" font-weight="800" fill="#4A2D8F">Auth &amp; Host Shell</text>
+    <text x="240" y="56" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">LoginActivity.kt</text>
+    <text x="240" y="73" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">MainActivity.kt</text>
+    <text x="240" y="90" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">HomeFragment.kt</text>
+    <text x="240" y="105" font-family="-apple-system, sans-serif" font-size="10" fill="#5B6460">RBAC + Estufa #1/#2 gate</text>
+
+    <rect x="456" y="16" width="225" height="96" rx="10" fill="#F4F0FA" stroke="#D1C4E9"/>
+    <text x="468" y="37" font-family="-apple-system, sans-serif" font-size="12.5" font-weight="800" fill="#4A2D8F">Hardware Control Tabs</text>
+    <text x="468" y="56" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">SensoresFragment.kt (30m)</text>
+    <text x="468" y="73" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">AtuadoresFragment.kt</text>
+    <text x="468" y="90" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">Pid / Hist / PwmFragment</text>
+    <text x="468" y="105" font-family="-apple-system, sans-serif" font-size="10" fill="#5B6460">Custom pinch-zoom Canvas</text>
+
+    <rect x="694" y="16" width="220" height="96" rx="10" fill="#EDE7F6" stroke="#B39DDB"/>
+    <text x="706" y="37" font-family="-apple-system, sans-serif" font-size="12.5" font-weight="800" fill="#4A2D8F">Software Suite Tools</text>
+    <text x="706" y="56" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">AnalyticsFragment.kt (VPD)</text>
+    <text x="706" y="73" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">LogsFragment.kt (SQLite)</text>
+    <text x="706" y="90" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">SicocLabFragment.kt</text>
+    <text x="706" y="105" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">SystemInfoDialog.kt</text>
+
+    <rect x="927" y="16" width="200" height="96" rx="10" fill="#F4F0FA" stroke="#D1C4E9"/>
+    <text x="939" y="37" font-family="-apple-system, sans-serif" font-size="12.5" font-weight="800" fill="#4A2D8F">Admin &amp; Custom Views</text>
+    <text x="939" y="56" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">AdminFragment.kt</text>
+    <text x="939" y="73" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">UserFormFragment.kt</text>
+    <text x="939" y="90" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">SettingsDialog.kt</text>
+    <text x="939" y="105" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">LineChartView.kt</text>
+  </g>
+
+  <!-- Arrows Layer 1 -> Layer 2 -->
+  <line x1="400" y1="206" x2="400" y2="232" stroke="#10261A" stroke-width="2.2" marker-end="url(#arrDown)"/>
+  <line x1="800" y1="206" x2="800" y2="232" stroke="#10261A" stroke-width="2.2" marker-end="url(#arrDown)"/>
+
+  <!-- DOMAIN & ENGINEERING LAYER -->
+  <g transform="translate(28, 236)" filter="url(#s)">
+    <rect width="1144" height="114" rx="14" fill="#FFFFFF" stroke="#2E7D3A" stroke-width="2"/>
+    <rect width="210" height="114" rx="14" fill="#2E7D3A"/>
+    <rect x="194" width="16" height="114" fill="#2E7D3A"/>
+    <text x="105" y="47" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" font-weight="700" fill="#D7EEDC">LAYER 2</text>
+    <text x="105" y="69" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="15.5" font-weight="800" fill="#FFFFFF">Domain &amp; Engines</text>
+    <text x="105" y="89" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#C8E6C9">Pure Kotlin Logic</text>
+
+    <rect x="228" y="15" width="215" height="84" rx="10" fill="#EBF5ED" stroke="#A5D6A7"/>
+    <text x="240" y="36" font-family="-apple-system, sans-serif" font-size="12" font-weight="800" fill="#1B4332">SICOC Control Math</text>
+    <text x="240" y="54" font-family="ui-monospace, monospace" font-size="10.5" fill="#2E7D3A">SicocPidMath (Pid.kt)</text>
+    <text x="240" y="70" font-family="ui-monospace, monospace" font-size="10.5" fill="#2E7D3A">SicocTuningAdvisor.kt</text>
+    <text x="240" y="88" font-family="-apple-system, sans-serif" font-size="10" fill="#4E5D53">FOPDT · ZN · |zp|&lt;1 · D(z)</text>
+
+    <rect x="456" y="15" width="225" height="84" rx="10" fill="#EBF5ED" stroke="#A5D6A7"/>
+    <text x="468" y="36" font-family="-apple-system, sans-serif" font-size="12" font-weight="800" fill="#1B4332">Analytics &amp; Trackers</text>
+    <text x="468" y="54" font-family="ui-monospace, monospace" font-size="10.5" fill="#2E7D3A">TelemetryAnalytics.kt</text>
+    <text x="468" y="70" font-family="ui-monospace, monospace" font-size="10.5" fill="#2E7D3A">LivePid / Hist / PwmTracker</text>
+    <text x="468" y="88" font-family="-apple-system, sans-serif" font-size="10" fill="#4E5D53">Dew Point · VPD · RMSE · 30m</text>
+
+    <rect x="694" y="15" width="220" height="84" rx="10" fill="#EBF5ED" stroke="#A5D6A7"/>
+    <text x="706" y="36" font-family="-apple-system, sans-serif" font-size="12" font-weight="800" fill="#1B4332">PDF &amp; CSV Exporters</text>
+    <text x="706" y="54" font-family="ui-monospace, monospace" font-size="10.5" fill="#2E7D3A">ReportPdfGenerator.kt</text>
+    <text x="706" y="70" font-family="ui-monospace, monospace" font-size="10.5" fill="#2E7D3A">FileProvider (file_paths)</text>
+    <text x="706" y="88" font-family="-apple-system, sans-serif" font-size="10" fill="#4E5D53">A4 Technical PDF + CSV Share</text>
+
+    <rect x="927" y="15" width="200" height="84" rx="10" fill="#EBF5ED" stroke="#A5D6A7"/>
+    <text x="939" y="36" font-family="-apple-system, sans-serif" font-size="12" font-weight="800" fill="#1B4332">Validation &amp; i18n</text>
+    <text x="939" y="54" font-family="ui-monospace, monospace" font-size="10.5" fill="#2E7D3A">InputValidators.kt</text>
+    <text x="939" y="70" font-family="ui-monospace, monospace" font-size="10.5" fill="#2E7D3A">LanguageManager.kt</text>
+    <text x="939" y="88" font-family="-apple-system, sans-serif" font-size="10" fill="#4E5D53">Bounds Clamping · EN / PT</text>
+  </g>
+
+  <!-- Arrows Layer 2 -> Layer 3 -->
+  <line x1="400" y1="350" x2="400" y2="376" stroke="#10261A" stroke-width="2.2" marker-end="url(#arrDown)"/>
+  <line x1="800" y1="350" x2="800" y2="376" stroke="#10261A" stroke-width="2.2" marker-end="url(#arrDown)"/>
+
+  <!-- DATA & NETWORK LAYER -->
+  <g transform="translate(28, 380)" filter="url(#s)">
+    <rect width="1144" height="106" rx="14" fill="#FFFFFF" stroke="#2B6CB0" stroke-width="2"/>
+    <rect width="210" height="106" rx="14" fill="#2B6CB0"/>
+    <rect x="194" width="16" height="106" fill="#2B6CB0"/>
+    <text x="105" y="42" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12" font-weight="700" fill="#D6EAFF">LAYER 3</text>
+    <text x="105" y="64" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="15.5" font-weight="800" fill="#FFFFFF">Data &amp; Network</text>
+    <text x="105" y="84" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#BEE3F8">HTTP / JSON · Auth</text>
+
+    <rect x="228" y="15" width="290" height="76" rx="10" fill="#EDF5FF" stroke="#BCD7F5"/>
+    <text x="240" y="36" font-family="-apple-system, sans-serif" font-size="12" font-weight="800" fill="#1E4E8C">Repository Contract &amp; HTTP Client</text>
+    <text x="240" y="54" font-family="ui-monospace, monospace" font-size="10.5" fill="#2B6CB0">Repository / RemoteRepository.kt</text>
+    <text x="240" y="73" font-family="-apple-system, sans-serif" font-size="10" fill="#4A5568">Bearer Token · Timeouts · Background runAsync()</text>
+
+    <rect x="532" y="15" width="286" height="76" rx="10" fill="#EDF5FF" stroke="#BCD7F5"/>
+    <text x="544" y="36" font-family="-apple-system, sans-serif" font-size="12" font-weight="800" fill="#1E4E8C">Domain Models &amp; Session State</text>
+    <text x="544" y="54" font-family="ui-monospace, monospace" font-size="10.5" fill="#2B6CB0">Models.kt · Session · Backend</text>
+    <text x="544" y="73" font-family="-apple-system, sans-serif" font-size="10" fill="#4A5568">Sensores, Atuadores, PidParams, EventoLog, SharedPrefs</text>
+
+    <rect x="832" y="15" width="295" height="76" rx="10" fill="#10261A"/>
+    <text x="979" y="38" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="12.5" font-weight="800" fill="#FFFFFF">Raspberry Pi Flask REST API</text>
+    <text x="979" y="57" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#81C784">http://100.94.67.33:5000 (Tailscale)</text>
+    <text x="979" y="74" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" fill="#A7D7B2">100% Live Telemetry · Zero Local Simulation</text>
+  </g>
+
+  <text x="600" y="506" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="11.5" fill="#5B6460">Clean Separation of Concerns · UI interacts exclusively with Domain Engines &amp; Repository Interface</text>
+</svg>

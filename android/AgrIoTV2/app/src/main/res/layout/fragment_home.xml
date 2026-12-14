@@ -506,7 +506,7 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_report" />
+                            android:src="@drawable/ic_analytics" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -535,7 +535,7 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_search" />
+                            android:src="@drawable/ic_logs" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -572,7 +572,7 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_pid" />
+                            android:src="@drawable/ic_sicoc" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -601,7 +601,7 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_settings" />
+                            android:src="@drawable/ic_diagnostics" />
 
                         <TextView
                             android:layout_width="wrap_content"

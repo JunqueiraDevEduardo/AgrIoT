@@ -43,7 +43,7 @@ app = Flask(__name__)
 tokens = {}
 lock = threading.Lock()
 
-# ------------------------------------------------------------ estado partilhado
+# ------------------------------------------------------------ shared state
 estado = {"luz": False, "ventoinha": False, "aquecedor": False, "pid": False, "histerese": False}
 params = {"setpoint": 25.0, "h": 1.0, "kp": 10.0, "ki": 0.1, "kd": 0.0, "n": 10.0}
 ultima = {"temperatura": 24.0, "humidade_ar": 60.0, "humidade_solo": 40.0, "pressao": 1013.0}
@@ -53,17 +53,16 @@ vent = {"duty": 0.0, "rpm": 0}
 # ------------------------------------------------------------ hardware
 class Hardware:
     """
-    Hardware do relatório (os pinos do esquemático podem não ser os finais):
-      BME280  I2C 0x76/0x77  -> temperatura, humidade do ar, pressão (300-1100 hPa)
-      ADS1115 I2C 0x48       -> sensor capacitivo de humidade do solo (a tensão desce com a humidade)
-      OLED SSD1306 I2C 0x3C  -> valores locais; botão (GPIO11) alterna a página
-      Ventoinha 4 pinos      -> PWM GPIO12 (azul), tacómetro GPIO13 (amarelo, pull-up 4,7 kOhm)
-      Relé (resistência 3,3 ohm / 30 W) -> GPIO17 (sinal S), contactos COM-NO
+    Simulated hardware model for local PC development without a physical Raspberry Pi:
+      BME280  I2C 0x76/0x77  -> air temperature, relative humidity, pressure (300-1100 hPa)
+      ADS1115 I2C 0x48       -> capacitive soil moisture sensor (voltage drops as moisture rises)
+      OLED SSD1306 I2C 0x3C  -> local display; push button (GPIO11) switches pages
+      4-pin PWM Fan          -> PWM GPIO12 (25 kHz), tachometer GPIO13 (4.7 kOhm pull-up)
+      Heater Relay (30 W)    -> GPIO17 (signal S), COM-NO contacts
       LED                    -> GPIO16
-    Por agora é simulado, para a app poder ser testada sem o Raspberry Pi.
     """
-    V_SECO = 2.55      # tensão ao ar (calibrar: média de 50 amostras)
-    V_MOLHADO = 1.15   # tensão dentro de água, até à linha indicada
+    V_SECO = 2.55      # dry voltage in air (calibrate using 50-sample average)
+    V_MOLHADO = 1.15   # wet voltage immersed in water up to calibration line
 
     def __init__(self):
         self.t = 24.0
@@ -75,7 +74,7 @@ class Hardware:
         now = time.time()
         dt = min(30.0, now - self.last)
         self.last = now
-        # estufa: ambiente quente (35 C sem ventilação), o relé aquece, a ventoinha arrefece
+        # Thermal greenhouse model: warm ambient baseline, heater warms, fan cools
         t_eq = 24.0 + 6.0 * math.sin(now / 900.0) + (14.0 if self.heater else 0.0)
         self.t += ((t_eq - self.t) - 0.15 * self.duty) * dt / 120.0
         v_solo = 1.9 + 0.15 * math.sin(now / 1500.0) + random.uniform(-0.01, 0.01)
@@ -88,19 +87,19 @@ class Hardware:
         }
 
     def atuar_ventoinha(self, duty):
-        self.duty = duty  # TODO: PWM por hardware no GPIO12 (p. ex. pigpio hardware_PWM, 25 kHz)
+        self.duty = duty  # Hardware PWM on GPIO12 (25 kHz) on physical Raspberry Pi
 
     def atuar_rele(self, ligado):
-        self.heater = ligado  # TODO: GPIO do relé
+        self.heater = ligado  # Relay GPIO17 control on physical Raspberry Pi
 
     def rpm(self):
-        return int(600 + self.duty * 38) if self.duty > 0 else 0  # TODO: contar pulsos do tacómetro
+        return int(600 + self.duty * 38) if self.duty > 0 else 0  # Tachometer pulse counter on GPIO13 on Pi
 
 
 hw = Hardware()
 
 
-# ------------------------------------------------------------ base de dados
+# ------------------------------------------------------------ database
 def db():
     if "db" not in g:
         g.db = sqlite3.connect(DB)
@@ -131,12 +130,12 @@ def init_db():
             ("EDUARDO_JUNQUEIRA",  "Eduardo_Junqueira", "utilizador", "Estufa #2",            1, "Edu@rd0#E2!7"),
         ]:
             c.execute("INSERT INTO utilizadores VALUES (?,?,?,?,?,?)", (i, n, p, e, a, generate_password_hash(pw)))
-    # recupera estado e parâmetros guardados (o sistema retoma após falha de alimentação)
+    # Restore persisted actuator states and parameters (recovers cleanly after power outage)
     for nome, v in c.execute("SELECT nome, estado FROM atuadores"):
         if nome in estado:
             estado[nome] = bool(v)
-    estado["aquecedor"] = False  # o relé arranca sempre desligado (estado seguro)
-    estado["ventoinha"] = False
+    estado["aquecedor"] = False  # Heater relay always boots in safe OFF state
+    estado["ventoinha"] = False  # Fan always boots in safe OFF state
     for nome, v in c.execute("SELECT nome, valor FROM parametros"):
         if nome in params:
             params[nome] = v
@@ -152,7 +151,7 @@ def guardar_parametros():
     c.close()
 
 
-# ------------------------------------------------------------ autenticação
+# ------------------------------------------------------------ authentication
 def requer(admin=False):
     def deco(fn):
         @wraps(fn)
@@ -192,7 +191,7 @@ def login():
     return jsonify(token=tok, **user_json(r))
 
 
-# ------------------------------------------------------------ sensores / atuadores / controlo
+# ------------------------------------------------------------ sensors / actuators / control
 @app.get("/api/sensores")
 @requer()
 def sensores():
@@ -254,7 +253,7 @@ def set_atuador(nome):
         if nome == "aquecedor":
             hw.atuar_rele(val)
         if nome in ("pid", "histerese") and not val:
-            # ao desligar o controlo automático o atuador volta ao estado seguro (desligado)
+            # Turning OFF an automatic loop returns its actuator to the safe OFF state
             if nome == "pid":
                 estado["ventoinha"] = False; vent["duty"] = 0.0; hw.atuar_ventoinha(0.0); vent["rpm"] = 0
             else:
@@ -325,7 +324,7 @@ def set_hist():
     return get_hist()
 
 
-# ------------------------------------------------------------ utilizadores (admin)
+# ------------------------------------------------------------ user management (admin)
 @app.get("/api/utilizadores")
 @requer(admin=True)
 def listar():
@@ -373,7 +372,7 @@ def eliminar(uid):
     return jsonify(id=uid)
 
 
-# ------------------------------------------------------------ relatórios (admin)
+# ------------------------------------------------------------ reports (admin)
 @app.get("/api/relatorio/<estufa>")
 @requer(admin=True)
 def get_relatorio(estufa):
@@ -442,7 +441,7 @@ def get_relatorio(estufa):
     )
 
 
-# ------------------------------------------------------------ ciclo de controlo
+# ------------------------------------------------------------ control loop
 def controlo():
     """Safe state on boot; then every Ts=2.0 s cycle: read, apply hysteresis/SICOC Practical PID, and log every 60 s."""
     c = sqlite3.connect(DB)

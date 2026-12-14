@@ -270,4 +270,13 @@ python3 agriot.py
 
 ---
 
-*Developed by **Eduardo Junqueira** — LAMEC / ISEP (2026).*
+## Authors & Collaborators
+
+| Collaborator | Role & Contributions |
+| :--- | :--- |
+| **Eduardo Junqueira** | Project author & maintainer — Raspberry Pi control architecture (`agriot.py`, `servidor.py`, `basedados.py`), SICOC Practical Discrete PID design, Kotlin Android app, documentation & integration |
+| **Pedro Pinto** | Project collaborator — Hardware integration, testing (`Estufa #1`), smart greenhouse validation & academic development (LAMEC — ISEP) |
+
+---
+
+*Developed by **Eduardo Junqueira** and **Pedro Pinto** — LAMEC / ISEP (2026).*

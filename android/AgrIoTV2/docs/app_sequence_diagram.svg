@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 510" width="1200" height="510" role="img" aria-label="AgrIoT UML Sequence Diagram for Telemetry, PID Control, and PDF Reports">
+  <defs>
+    <marker id="seqR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2E7D3A"/>
+    </marker>
+    <marker id="seqB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2B6CB0"/>
+    </marker>
+    <marker id="seqP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5A3E9B"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="510" rx="18" fill="#F8FBF9" stroke="#D5E3D8" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect width="1200" height="54" rx="18" fill="#10261A"/>
+  <rect y="36" width="1200" height="18" fill="#10261A"/>
+  <text x="30" y="34" font-family="-apple-system, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">UML Sequence Diagram — Real-Time Telemetry, PID Tuning &amp; PDF Report Flow</text>
+
+  <!-- Lifelines -->
+  <g font-family="-apple-system, sans-serif" font-size="13" font-weight="800" text-anchor="middle">
+    <rect x="65" y="72" width="170" height="40" rx="8" fill="#5A3E9B"/>
+    <text x="150" y="97" fill="#FFFFFF">Android App (Kotlin)</text>
+    <line x1="150" y1="112" x2="150" y2="480" stroke="#5A3E9B" stroke-width="1.8" stroke-dasharray="6,4"/>
+
+    <rect x="365" y="72" width="170" height="40" rx="8" fill="#2B6CB0"/>
+    <text x="450" y="97" fill="#FFFFFF">Flask API (servidor.py)</text>
+    <line x1="450" y1="112" x2="450" y2="480" stroke="#2B6CB0" stroke-width="1.8" stroke-dasharray="6,4"/>
+
+    <rect x="665" y="72" width="170" height="40" rx="8" fill="#10261A"/>
+    <text x="750" y="97" fill="#FFFFFF">SQLite (basedados.py)</text>
+    <line x1="750" y1="112" x2="750" y2="480" stroke="#10261A" stroke-width="1.8" stroke-dasharray="6,4"/>
+
+    <rect x="965" y="72" width="170" height="40" rx="8" fill="#2E7D3A"/>
+    <text x="1050" y="97" fill="#FFFFFF">Pi Loop (agriot.py)</text>
+    <line x1="1050" y1="112" x2="1050" y2="480" stroke="#2E7D3A" stroke-width="1.8" stroke-dasharray="6,4"/>
+  </g>
+
+  <!-- Phase 1: Auth -->
+  <rect x="40" y="128" width="1120" height="68" rx="8" fill="#F4F0FA" fill-opacity="0.6" stroke="#D1C4E9"/>
+  <text x="52" y="146" font-family="-apple-system, sans-serif" font-size="11" font-weight="800" fill="#4A2D8F">1. AUTHENTICATION</text>
+  <line x1="150" y1="160" x2="444" y2="160" stroke="#5A3E9B" stroke-width="2" marker-end="url(#seqP)"/>
+  <text x="300" y="154" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">POST /api/login {id, password}</text>
+  <line x1="450" y1="166" x2="744" y2="166" stroke="#2B6CB0" stroke-width="1.8" marker-end="url(#seqB)"/>
+  <text x="600" y="160" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#1E4E8C">check_password_hash (scrypt)</text>
+  <line x1="446" y1="184" x2="156" y2="184" stroke="#5A3E9B" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#seqP)"/>
+  <text x="300" y="179" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">200 OK {token, perfil, estufa}</text>
+
+  <!-- Phase 2: 2s Live Telemetry & Control Sync -->
+  <rect x="40" y="208" width="1120" height="92" rx="8" fill="#EBF5ED" fill-opacity="0.65" stroke="#A5D6A7"/>
+  <text x="52" y="226" font-family="-apple-system, sans-serif" font-size="11" font-weight="800" fill="#1B4332">2. CONTINUOUS 2 s HARDWARE LOOP &amp; LIVE APP POLLING</text>
+  <line x1="1050" y1="242" x2="456" y2="242" stroke="#2E7D3A" stroke-width="2" marker-end="url(#seqR)"/>
+  <text x="750" y="236" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#1B4332">POST /api/hardware (127.0.0.1) {T, RH, Soil, Duty, RPM, Relay}</text>
+  <line x1="450" y1="262" x2="744" y2="262" stroke="#2B6CB0" stroke-width="1.8" marker-end="url(#seqB)"/>
+  <text x="600" y="256" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#1E4E8C">Every 60 s: guardar_leitura() [WAL]</text>
+  <line x1="150" y1="286" x2="444" y2="286" stroke="#5A3E9B" stroke-width="2" marker-end="url(#seqP)"/>
+  <text x="300" y="280" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#311B92">GET /api/sensores + /api/atuadores → RAM Cache (2 s)</text>
+
+  <!-- Phase 3: PID Tuning Command -->
+  <rect x="40" y="312" width="1120" height="74" rx="8" fill="#EDF5FF" fill-opacity="0.7" stroke="#BCD7F5"/>
+  <text x="52" y="330" font-family="-apple-system, sans-serif" font-size="11" font-weight="800" fill="#1E4E8C">3. SICOC PID PARAMETER UPDATE (CLAMPED CLIENT &amp; SERVER)</text>
+  <line x1="150" y1="348" x2="444" y2="348" stroke="#2B6CB0" stroke-width="2" marker-end="url(#seqB)"/>
+  <text x="300" y="342" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#1E4E8C">PUT /api/pid {setpoint, kp, ki, kd, n}</text>
+  <line x1="450" y1="356" x2="744" y2="356" stroke="#2B6CB0" stroke-width="1.8" marker-end="url(#seqB)"/>
+  <text x="600" y="350" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#1E4E8C">LIMITES clamp → persist parametros + log evento</text>
+  <line x1="450" y1="376" x2="1044" y2="376" stroke="#2E7D3A" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#seqR)"/>
+  <text x="750" y="371" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#1B4332">Next 2 s sync returns new PID params → agriot.py applies SICOC discrete law</text>
+
+  <!-- Phase 4: Admin Technical PDF Report -->
+  <rect x="40" y="398" width="1120" height="76" rx="8" fill="#FFF6EC" fill-opacity="0.75" stroke="#FBD38D"/>
+  <text x="52" y="416" font-family="-apple-system, sans-serif" font-size="11" font-weight="800" fill="#9A3412">4. ADMIN TECHNICAL A4 PDF REPORT &amp; CSV ANALYTICS</text>
+  <line x1="150" y1="436" x2="444" y2="436" stroke="#5A3E9B" stroke-width="2" marker-end="url(#seqP)"/>
+  <text x="300" y="430" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10.5" fill="#9A3412">GET /api/relatorio/Estufa%20%231 (Admin Bearer)</text>
+  <line x1="450" y1="444" x2="744" y2="444" stroke="#2B6CB0" stroke-width="1.8" marker-end="url(#seqB)"/>
+  <text x="600" y="438" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#1E4E8C">Query 24h stats + users + 100 eventos</text>
+  <line x1="446" y1="464" x2="156" y2="464" stroke="#5A3E9B" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#seqP)"/>
+  <text x="300" y="459" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="#9A3412">JSON → ReportPdfGenerator (Dew Point/VPD + SICOC) → FileProvider PDF</text>
+</svg>

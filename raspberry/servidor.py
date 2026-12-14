@@ -623,7 +623,7 @@ def receber_hardware():
         # data after every 1440 writes.
         basedados.guardar_leitura(copia)
         gravacoes += 1
-        if gravacoes % 1440 == 0:   # mais ou menos 1 vez por dia
+        if gravacoes % 1440 == 0:   # approximately once per day (1440 minutes)
             basedados.apagar_antigos()
 
     # Responds to agriot.py with the commands and parameters it should apply.
