@@ -80,9 +80,9 @@
     <text x="170" y="26" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">GPIO ACTUATORS &amp; LOCAL INPUT</text>
 
     <rect x="16" y="56" width="308" height="74" rx="10" fill="#E6FFFA" stroke="#81E6D9"/>
-    <text x="28" y="78" font-family="-apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#234E52">5V 4-Pin PWM Cooling Fan</text>
+    <text x="28" y="78" font-family="-apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#234E52">Noctua NF-A4x10 5V PWM Fan</text>
     <text x="28" y="98" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" fill="#00897B">PWM: GPIO12 (25 kHz) · Tach: GPIO13</text>
-    <text x="28" y="117" font-family="-apple-system, sans-serif" font-size="11.5" fill="#4A5568">0–5000 RPM tachometer (4.7 kΩ pull-up) · PID / Manual</text>
+    <text x="28" y="117" font-family="-apple-system, sans-serif" font-size="11" fill="#4A5568">0–5000 RPM · 0.35 W · 4.7 kΩ pull-up · PID/Manual</text>
 
     <rect x="16" y="142" width="308" height="74" rx="10" fill="#FFF5F5" stroke="#FEB2B2"/>
     <text x="28" y="164" font-family="-apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#9B2C2C">30 W Heater + Relay Module</text>

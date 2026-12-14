@@ -91,7 +91,7 @@ object I18n {
         "fan_duty" to ("Fan PWM Duty" to "Duty PWM Ventoinha"),
         "heater" to ("Heater (30 W / 3.3 Ω)" to "Aquecedor (30 W / 3.3 Ω)"),
         "led" to ("Grow / Status LED" to "LED de Iluminação"),
-        "fan" to ("Cooling Fan (Sunon 4-Pin)" to "Ventoinha (Sunon 4 Pinos)"),
+        "fan" to ("Cooling Fan (Noctua NF-A4x10 5V)" to "Ventoinha (Noctua NF-A4x10 5V)"),
         "pid_loop" to ("SICOC Practical Discrete PID" to "PID Discreto Prático SICOC"),
         "hist_loop" to ("Asymmetric Hysteresis Heating" to "Aquecimento por Histerese Assimétrica"),
         "state_on" to ("ON" to "LIGADO"),

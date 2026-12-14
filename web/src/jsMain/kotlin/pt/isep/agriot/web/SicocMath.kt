@@ -16,7 +16,7 @@ import kotlin.math.sqrt
  * Pure Kotlin mathematical verification & agronomy analytics engine aligned with:
  *   1. ISEP SICOC Cap. 1 (slides 66-70) & Cap. 5 Parte 3 — Practical Discrete PID (Ts = 2.0 s)
  *   2. Asymmetric Lower-Sided Hysteresis Heating Control [Tset - h, Tset]
- *   3. 25 kHz Hardware PWM & 2-PPR Tachometer Quantization (Sunon EF75070S1)
+ *   3. 25 kHz Hardware PWM & 2-PPR Tachometer Quantization (Noctua NF-A4x10 5V PWM)
  *   4. Magnus-Tetens Psychrometrics (Dew Point & Vapor Pressure Deficit, VPD kPa)
  */
 object SicocMath {
