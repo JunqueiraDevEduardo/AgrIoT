@@ -143,14 +143,16 @@ def ler_solo():
 
 # ------------------------------------------------------------ CONTROL ALGORITHMS & SIGNAL HANDLING this gives from the Uc of SICOC Systems control's for Computers.
 
-#Function to calculate the hysteresis control for the relay. The mathematical description of the hysteresis control is as follows: if the temperature is below the setpoint minus the hysteresis value, the relay is turned on. If the temperature is above or equal to the setpoint, the relay is turned off. If the temperature is between these two values, the relay maintains its previous state. This prevents rapid switching of the relay when the temperature fluctuates around the setpoint.
+# Histerese do aquecimento (banda simetrica a volta do setpoint):
+#   liga o rele quando T < Tset - h
+#   desliga o rele quando T >= Tset + h
+#   entre Tset - h e Tset + h mantem o estado anterior (banda morta de largura 2h)
 def calcular_histerese(t, ligado):
-    # returns True if the relay should be turned on, False if it should be turned off, and the previous state if the temperature is between the two thresholds.
     if t < parametros["setpoint"] - parametros["h"]:
-        return True# turn on the relay
-    if t >= parametros["setpoint"]:
-        return False# turn off the relay
-    return ligado# maintain the previous state of the relay, tha is On or Off, depends on the previous verification.
+        return True        # liga o rele
+    if t >= parametros["setpoint"] + parametros["h"]:
+        return False       # desliga o rele
+    return ligado          # mantem o estado anterior
 
 # Function to calculate the SICOC Practical Discrete PID control output for the cooling fan (SICOC Cap. 1 slides 66-70, Exemplo 4).
 # Continuous reference (parallel/standard equivalence: Ki = Kp / Ti, Kd = Kp * Td):
@@ -386,6 +388,8 @@ try:
             else:
                 aquecimento.desligar()
             rele_ligado = novo_rele
+            # regista cada comutacao do rele (para o teste da histerese)
+            evento("INFO", f"rele {'LIGADO' if novo_rele else 'DESLIGADO'}: T={round(t, 2) if t is not None else '--'} Tset={parametros['setpoint']} h={parametros['h']}")
         if novo_duty != duty_atual:
             ventoinha.definir_velocidade(novo_duty)
             duty_atual = novo_duty
