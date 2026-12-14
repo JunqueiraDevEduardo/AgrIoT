@@ -63,10 +63,21 @@ LIMITES = {                  # parameter limits in PID, for safety and stability
 
 app = Flask(__name__)
 
-# Directory containing the compiled 100% Kotlin/JS Web Dashboard bundle (built via web/ Gradle project).
-WEB_DIST_DIR = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "web", "build", "dist", "js", "productionExecutable")
-)
+# Candidate directories containing the compiled 100% Kotlin/JS Web Console bundle:
+# 1) Fresh Gradle output inside web/build/dist/js/productionExecutable (development PC)
+# 2) Tracked deployment snapshot inside raspberry/static_web (synced automatically to Raspberry Pi via sync.sh)
+WEB_DIST_CANDIDATES = [
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "web", "build", "dist", "js", "productionExecutable")),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "static_web")),
+]
+
+
+def _web_dist_dir():
+    # Returns the first existing directory that holds index.html, or None if not yet built/deployed.
+    for pasta in WEB_DIST_CANDIDATES:
+        if os.path.isfile(os.path.join(pasta, "index.html")):
+            return pasta
+    return None
 
 from flask.json.provider import DefaultJSONProvider# Define a custom JSON provider
 if isinstance(app.json, DefaultJSONProvider):# Check if the app's JSON provider is the default one
@@ -680,13 +691,14 @@ def receber_evento():
 @app.get("/")
 def servir_web_index():
     # Serves the compiled Kotlin/JS Web Dashboard directly from the Raspberry Pi
-    # at http://<tailscale-ip>:5000/ when web/build/dist/js/productionExecutable exists.
-    if os.path.isfile(os.path.join(WEB_DIST_DIR, "index.html")):
-        return send_from_directory(WEB_DIST_DIR, "index.html")
+    # at http://<tailscale-ip>:5000/ from web/build/... or raspberry/static_web/.
+    dist = _web_dist_dir()
+    if dist is not None:
+        return send_from_directory(dist, "index.html")
     return jsonify(
         servico="AgrIoT Flask REST API",
         web_compilada=False,
-        instrucao="Build the Kotlin Web Dashboard inside web/ (./gradlew browserProductionWebpack) or open the GitHub Pages URL.",
+        instrucao="Build the Kotlin Web Dashboard inside web/ (gradle jsBrowserDistribution) or copy to raspberry/static_web/.",
     )
 
 
@@ -696,11 +708,12 @@ def servir_web_ficheiro(ficheiro):
     # Never shadows /api/* routes.
     if ficheiro.startswith("api/"):
         return jsonify(erro="Rota não encontrada"), 404
-    caminho = os.path.join(WEB_DIST_DIR, ficheiro)
-    if os.path.isfile(caminho):
-        return send_from_directory(WEB_DIST_DIR, ficheiro)
-    if os.path.isfile(os.path.join(WEB_DIST_DIR, "index.html")):
-        return send_from_directory(WEB_DIST_DIR, "index.html")
+    dist = _web_dist_dir()
+    if dist is not None:
+        caminho = os.path.join(dist, ficheiro)
+        if os.path.isfile(caminho):
+            return send_from_directory(dist, ficheiro)
+        return send_from_directory(dist, "index.html")
     return jsonify(erro="Recurso não encontrado"), 404
 
 
