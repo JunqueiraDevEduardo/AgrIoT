@@ -21,13 +21,15 @@ Academic engineering project developed at **LAMEC — ISEP (Instituto Superior d
 ## Quick Navigation
 
 - [How the System Works (Architecture)](#how-the-system-works)
-- [Automatic Climate Control (SICOC PID & Hysteresis)](#automatic-climate-control)
+- [SQLite Database Architecture & ER Model](#sqlite-database-architecture--er-model)
+- [Automatic Climate Control — Mathematical Theory (PID, Hysteresis & PWM)](#automatic-climate-control)
 - [Hardware & Wiring Map](#hardware--wiring-map)
-- [Android App Features & Live Test](#android-app-features)
+- [Android App Features & Software Suite](#android-app-features)
 - [Built-In Safety Protections](#built-in-safety-protections)
 - [Multi-Greenhouse Access & Roles](#multi-greenhouse-access--roles)
 - [Project Structure](#project-structure)
 - [Quick Start Guide](#quick-start-guide)
+- [Technical Engineering PDF Guide](docs/AgrIoT_Control_Theory_and_Database_Guide.pdf)
 
 ---
 
@@ -48,7 +50,76 @@ AgrIoT is cleanly separated into **4 independent layers** so that a failure in t
 
 ---
 
+## SQLite Database Architecture & ER Model
+
+All persistent data lives in **`raspberry/agriot.db`**, managed exclusively by **`raspberry/basedados.py`** and accessed solely through **`raspberry/servidor.py`** (single-owner persistence architecture). Neither the Android app nor `raspberry/agriot.py` touches the database file directly.
+
+```mermaid
+erDiagram
+    UTILIZADORES {
+        TEXT id PK "Unique uppercase ID (e.g. AGRIOT-SYSADMIN)"
+        TEXT nome "Display name"
+        TEXT perfil "Role: admin | utilizador"
+        TEXT estufa "Assigned greenhouse(s): Estufa #1, Estufa #2"
+        INTEGER ativo "Account status: 1=Active, 0=Disabled"
+        TEXT hash "Salted Werkzeug scrypt password hash (~160 chars)"
+    }
+
+    LEITURAS {
+        INTEGER id PK "AUTOINCREMENT row identifier"
+        INTEGER ts UK "Unix epoch seconds (INDEX idx_leituras_ts)"
+        REAL temperatura "BME280 air temperature (deg C, nullable)"
+        REAL humidade_ar "BME280 relative humidity (%, nullable)"
+        REAL humidade_solo "ADS1115 soil moisture (%, NULL if unstable)"
+        REAL pressao "BME280 atmospheric pressure (hPa, nullable)"
+        REAL ventoinha_duty "Actual applied fan PWM duty cycle (0-100%)"
+        INTEGER ventoinha_rpm "Actual tachometer speed (RPM)"
+        INTEGER aquecedor "Actual heater relay state (0=OFF, 1=ON)"
+        INTEGER luz "Actual grow LED state (0=OFF, 1=ON)"
+    }
+
+    ATUADORES {
+        TEXT nome PK "luz | ventoinha | aquecedor | pid | histerese"
+        INTEGER estado "Desired command flag (0=OFF, 1=ON)"
+    }
+
+    PARAMETROS {
+        TEXT nome PK "setpoint | h | kp | ki | kd | n | duty_manual"
+        REAL valor "Persisted control value (clamped by LIMITES)"
+    }
+
+    EVENTOS {
+        INTEGER id PK "AUTOINCREMENT event identifier"
+        INTEGER ts "Unix epoch seconds of event"
+        TEXT origem "Event source: servidor | agriot"
+        TEXT nivel "Severity: INFO | AVISO | ERRO"
+        TEXT mensagem "Human-readable audit or fault description"
+    }
+
+    UTILIZADORES ||--o{ ATUADORES : "commands via REST API"
+    UTILIZADORES ||--o{ PARAMETROS : "tunes via REST API"
+    UTILIZADORES ||--o{ EVENTOS : "audits actions & logins"
+    ATUADORES ||--o{ LEITURAS : "applied state recorded 1/min"
+    PARAMETROS ||--o{ LEITURAS : "governs closed-loop response"
+```
+
+### Key Database Engineering Design Decisions
+
+| Design Feature | Implementation in `raspberry/basedados.py` | Why It Matters on Raspberry Pi |
+| :--- | :--- | :--- |
+| **WAL Journal Mode** | `PRAGMA journal_mode=WAL` | Allows concurrent HTTP reads while writing, prevents `database is locked` errors, and improves SD-card resilience during sudden power loss. |
+| **Per-Call Connections** | `ligar()` opens & closes a dedicated `sqlite3.connect(..., timeout=10)` per call | Prevents cross-thread SQLite object sharing errors across Flask's multithreaded request handlers. |
+| **1-Minute Write Throttling** | `servidor.py` caches 2 s readings in RAM and writes `leituras` once every 60 s | Keeps live charts responsive at 2 s while drastically reducing SD-card flash wear (only 1,440 writes/day instead of 43,200). |
+| **Indexed Time-Series** | `CREATE INDEX idx_leituras_ts ON leituras (ts)` | Makes 24-hour temperature statistics (`MIN/MAX/AVG`), 30-minute buckets, and 30-day cleanup queries fast. |
+| **Automatic 30-Day Retention** | `apagar_antigos()` deletes `leituras` and `eventos` older than `30 × 86400 s` | Guarantees the Raspberry Pi SD card never fills up during long-term unattended greenhouse operation. |
+| **Salted Password Hashing** | `werkzeug.security.generate_password_hash()` (`scrypt`) | Zero plaintext passwords stored; supports arbitrary password lengths (12-char users, 24-char SysAdmin). |
+| **Safe Boot Recovery** | `UPDATE atuadores SET estado=0 WHERE nome IN ('ventoinha', 'aquecedor')` & `duty_manual=0` | After a power outage, manual heater/fan states always reset to **OFF**, while `setpoint`, `kp`, `ki`, `kd`, `n`, `h`, and automatic loop flags are safely preserved. |
+
+---
+
 ## Automatic Climate Control
+
+> 📘 **Full Mathematical Derivation & Proof PDF:** Read [docs/AgrIoT_Control_Theory_and_Database_Guide.pdf](docs/AgrIoT_Control_Theory_and_Database_Guide.pdf) for the complete academic derivation of SICOC Discrete PID, Asymmetric Hysteresis limit-cycle analysis, 25 kHz PWM + Tachometer quantization math, and the SQLite ER model.
 
 Temperature is regulated around a shared target temperature (**Setpoint** $T_{\text{set}}$) using two complementary control loops based on the **SICOC (Sistemas Controlados por Computador — ISEP)** digital control curriculum:
 
@@ -67,10 +138,18 @@ Temperature is regulated around a shared target temperature (**Setpoint** $T_{\t
   $$I(k+1) = \text{clamp}_{[0,\,100]}\!\left(I(k) + K_i T_s\, e(k) + \frac{T_s}{T_t}\,[u(k) - v(k)]\right)$$
 - **Bumpless transfer:** Switching from manual fan PWM to PID seeds $I$ with the current duty cycle for a smooth transition.
 
-### 2. Heating Loop — Hysteresis Control (`30 W Relay, GPIO17`)
-- Turns **ON** when $T < T_{\text{set}} - h$.
-- Turns **OFF** when $T \ge T_{\text{set}}$.
-- Holds its previous state inside the deadband $[T_{\text{set}} - h,\ T_{\text{set}})$ to prevent rapid relay wear.
+### 2. Heating Loop — Asymmetric Hysteresis Control (`30 W Relay, GPIO17`)
+- **Discrete switching law** ($q(k) \in \{0, 1\}$, deadband $h \in [0.1, 10.0]^\circ\text{C}$):
+  $$q(k) = \begin{cases} 1 & \text{if } T(k) < T_{\text{set}} - h \\ 0 & \text{if } T(k) \ge T_{\text{set}} \\ q(k-1) & \text{if } T_{\text{set}} - h \le T(k) < T_{\text{set}} \end{cases}$$
+- **Why lower-sided $[T_{\text{set}} - h,\ T_{\text{set}}]$:** Keeps heating strictly below $T_{\text{set}}$ so the heater shuts off before entering the cooling PID zone ($T > T_{\text{set}}$), preventing actuator conflict.
+- **Limit-cycle properties:** Mean temperature $\bar{T} \approx T_{\text{set}} - h/2$, peak-to-peak amplitude $A_{pp} \ge h$ (plus thermal/sampling lag $\tau_{CD} = \tau_D + T_s/2$), and relay duty fraction $D_{\text{relay}} \approx (\bar{T} - T_{\text{amb}}) / (R_{\text{th}} P_{\text{heat}})$. Choosing $h \gg \sigma_{\text{BME280}} \approx 0.05^\circ\text{C}$ prevents relay contact chatter.
+
+### 3. 25 kHz Hardware PWM & Tachometer RPM (`GPIO12` / `GPIO13`)
+- **Carrier frequency:** $f_{\text{PWM}} = 25\text{ kHz}$ ($T_{\text{PWM}} = 40\,\mu\text{s}$, Intel 4-pin spec $21\text{–}28\text{ kHz}$, above 20 kHz human hearing). `pigpio.hardware_PWM(12, 25000, int(duty * 10000))` drives duty $D \in [0, 100\%]$ with average command $\bar{V}_{\text{ctrl}} = V_{\text{PWM}} \cdot D / 100$.
+- **Tachometer speed formula:** With $N_{\text{ppr}} = 2$ falling pulses per revolution over window $\Delta t \approx 2.0\text{ s}$:
+  $$\text{RPM} = \frac{N_{\text{pulses}}}{N_{\text{ppr}}} \cdot \frac{60}{\Delta t} = \frac{30\, N_{\text{pulses}}}{\Delta t}$$
+  yielding a quantization step of $\Delta\text{RPM} = 15\text{ RPM}$ ($0.30\%$ at $5000\text{ RPM}$).
+- **Glitch filter verification:** `set_glitch_filter(13, 100)` ($100\,\mu\text{s}$) blocks EMI spikes up to $5\text{ kHz}$ while max tachometer frequency at $5000\text{ RPM}$ is $166.7\text{ Hz}$ ($T_{\text{tach}} = 6000\,\mu\text{s}$ — a $30\times$ safety margin).
 
 ---
 
@@ -96,7 +175,11 @@ Temperature is regulated around a shared target temperature (**Setpoint** $T_{\t
 
 Built in **100% Kotlin** (`minSdk 24`, `compileSdk 34`, **English by default** with 1-tap switch to **Portuguese**) using **live hardware data only** (zero mock simulations):
 
-- **Home Dashboard:** Live clock, quick sensor KPIs, and an Administrator 1-tap greenhouse switcher (`Estufa #1` / `Estufa #2`).
+- **Home Dashboard & Software Suite:** Live clock, quick sensor KPIs, Admin 1-tap greenhouse switcher (`Estufa #1` / `Estufa #2`), plus four dedicated software-engineering tools:
+  - **Agronomy Analytics (`AnalyticsFragment.kt`):** Real-time Dew Point ($T_{\text{dp}}$), Vapor Pressure Deficit (VPD, kPa), SQLite history statistics, closed-loop PID KPIs (MAE/RMSE/In-Band %), and 1-tap CSV export.
+  - **Live System Logs Console (`LogsFragment.kt`):** Live SQLite `INFO` / `WARN` / `ERROR` feed from `GET /api/eventos` with severity filters, keyword search, and 4 s auto-refresh.
+  - **SICOC Control Studio (`SicocLabFragment.kt`):** Real-time $z$-plane Schur stability check ($|z_p| < 1$), sampling adequacy ($\omega_s / \omega_{BW}$), and interactive Two-Point FOPDT + Digital Ziegler-Nichols calculator with 1-tap push to `Estufa #1`.
+  - **System Diagnostics (`SystemInfoDialog.kt`):** Live HTTP latency ping (ms), active session roles, and safety bounds.
 - **Live Sensors (30-Minute Multi-Series Chart):** Zoomable chart showing all 4 sensors (solid lines: Temperature, Air Humidity, Soil Moisture, Pressure) overlaid with all 3 actuators (dashed lines: Fan PWM %, Heater, LED) in distinct colors.
 - **Actuators & Manual PWM:** Real-time switches, continuous PWM slider + high-contrast quick presets (`OFF`, `25%`, `50%`, `75%`, `100%`), live tachometer RPM curve (`0–5000 RPM` scale), and automatic PID lock warnings.
 - **SICOC PID & Hysteresis Tuning:** Live zoomable response charts, real-time parameter sliders (`Setpoint`, `Kp`, `Ki`, `Kd`, `Filter N`, `Hysteresis h`), and an analytical **SICOC Discrete Model** readout ($T_s, T_i, T_d, T_t, a_d, b_d, C_1, C_2, C_3$).
