@@ -15,17 +15,19 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
 
     private val h = Handler(Looper.getMainLooper())
     private var loading = false
+    private var draggingPwm = false
     private lateinit var rows: List<Triple<String, SwitchCompat, TextView>>
     private lateinit var swPwm: SwitchCompat
     private lateinit var stPwm: TextView
     private lateinit var sbVentoinhaPwm: SeekBar
     private lateinit var tvVentoinhaPwmVal: TextView
-    private var currentDuty = 45.0
+    private var currentDuty = 0.0
+    private var lastRealRpm = 0
 
     private val tick = object : Runnable {
         override fun run() {
-            load()
-            h.postDelayed(this, 4000)
+            if (!draggingPwm) load()
+            h.postDelayed(this, 2500)
         }
     }
 
@@ -34,6 +36,8 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
         stPwm = v.findViewById(R.id.stPwm)
         sbVentoinhaPwm = v.findViewById(R.id.sbVentoinhaPwm)
         tvVentoinhaPwmVal = v.findViewById(R.id.tvVentoinhaPwmVal)
+        tvVentoinhaPwmVal.text = "0 % · 0 RPM"
+        sbVentoinhaPwm.progress = 0
 
         rows = listOf(
             Triple("luz", v.findViewById(R.id.swLuz), v.findViewById(R.id.stLuz)),
@@ -49,11 +53,9 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
                 if (loading) return@setOnCheckedChangeListener
                 st.text = if (checked) "Ligado" else "Desligado"
                 val work: () -> Unit = when (nome) {
-                    "pwm" -> {
-                        { Backend.repo().setPwm(if (checked) (if (currentDuty > 0) currentDuty else 45.0) else 0.0, checked) }
-                    }
-                    "ventoinha" -> {
-                        { Backend.repo().setPwm(if (checked) (if (currentDuty > 0) currentDuty else 45.0) else 0.0, checked) }
+                    "pwm", "ventoinha" -> {
+                        val target = if (checked) (if (currentDuty > 0) currentDuty else 50.0) else 0.0
+                        { Backend.repo().setPwm(target, checked) }
                     }
                     else -> {
                         { Backend.repo().setAtuador(nome, checked) }
@@ -62,7 +64,7 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
                 runAsync(work) { r ->
                     if (!isAdded || view == null) return@runAsync
                     r.onFailure { Toast.makeText(requireContext(), it.message ?: "Erro", Toast.LENGTH_SHORT).show() }
-                    load() // atualiza também os atuadores que dependem do PID / histerese
+                    load()
                 }
             }
         }
@@ -71,14 +73,16 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) {
                     currentDuty = progress.toDouble()
-                    val rpm = if (progress > 0) (600 + progress * 38) else 0
-                    tvVentoinhaPwmVal.text = "$progress % · $rpm RPM"
+                    tvVentoinhaPwmVal.text = "$progress % · $lastRealRpm RPM"
                 }
             }
 
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                draggingPwm = true
+            }
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                draggingPwm = false
                 val p = seekBar?.progress ?: 0
                 currentDuty = p.toDouble()
                 runAsync({ Backend.repo().setPwm(currentDuty, p > 0) }) { r ->
@@ -106,35 +110,44 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
             r.onSuccess { a ->
                 loading = true
                 currentDuty = a.duty
+                lastRealRpm = a.rpm
 
-                // Valores dos switches: luz, ventoinha, pwm, aquecedor, pid, histerese
+                // Switch states: luz, ventoinha, pwm, aquecedor, pid, histerese
                 val ventLigada = a.ventoinha || a.duty > 0
                 val pwmLigado = a.pwm || (ventLigada && !a.pid)
                 val values = listOf(a.luz, ventLigada, pwmLigado, a.aquecedor, a.pid, a.histerese)
                 rows.forEachIndexed { i, row -> row.second.isChecked = values[i] }
 
-                fun onOff(b: Boolean) = if (b) "Ligada" else "Desligada"
+                val offlineSuffix = if (!a.online) " (HW offline)" else ""
+                fun onOff(b: Boolean) = (if (b) "Ligada" else "Desligada") + offlineSuffix
                 rows[0].third.text = onOff(a.luz)
                 rows[1].third.text = when {
-                    a.pid -> "PID · " + fmt(a.duty, 0) + " % · " + a.rpm + " RPM"
-                    ventLigada -> "Ligada · " + fmt(a.duty, 0) + " % · " + a.rpm + " RPM"
+                    !a.online -> "Hardware offline"
+                    a.pid -> "PID · " + fmt(a.dutyReal, 0) + " % · " + a.rpm + " RPM"
+                    ventLigada -> "Ligada · " + fmt(a.dutyReal, 0) + " % · " + a.rpm + " RPM"
                     else -> "Desligada"
                 }
                 rows[2].third.text = when {
+                    !a.online -> "Hardware offline"
                     a.pid -> "Bloqueado pelo PID"
                     pwmLigado -> "Ligado · " + fmt(a.duty, 0) + " % · " + a.rpm + " RPM"
                     else -> "Desligado"
                 }
-                rows[3].third.text = if (a.histerese) "Histerese · " + (if (a.aquecedor) "relé ligado" else "relé desligado") else onOff(a.aquecedor)
-                rows[4].third.text = if (a.pid) "Ventoinha controlada pelo PID" else "Desligado"
-                rows[5].third.text = if (a.histerese) "Aquecedor controlado por histerese" else "Desligada"
+                rows[3].third.text = when {
+                    !a.online -> "Hardware offline"
+                    a.histerese -> "Histerese · " + (if (a.aquecedorReal) "relé ligado" else "relé desligado")
+                    else -> if (a.aquecedor) "Ligado" else "Desligado"
+                }
+                rows[4].third.text = if (a.pid) "Ventoinha controlada pelo PID$offlineSuffix" else "Desligado$offlineSuffix"
+                rows[5].third.text = if (a.histerese) "Aquecedor controlado por histerese$offlineSuffix" else "Desligada$offlineSuffix"
 
-                // Slider PWM de rotações
-                sbVentoinhaPwm.progress = a.duty.roundToInt()
-                val rpmEstimado = if (a.rpm > 0) a.rpm else if (a.duty > 0) (600 + a.duty * 38).toInt() else 0
-                tvVentoinhaPwmVal.text = "${fmt(a.duty, 0)} % · $rpmEstimado RPM"
+                // Real PWM slider position and real measured tachometer RPM
+                if (!draggingPwm) {
+                    sbVentoinhaPwm.progress = a.duty.roundToInt().coerceIn(0, 100)
+                }
+                tvVentoinhaPwmVal.text = "${fmt(a.dutyReal, 0)} % · ${a.rpm} RPM"
 
-                // atuador automático: o interruptor manual fica bloqueado
+                // Lock manual controls while automatic loops (PID / Hysteresis) own the actuator
                 val manualPermitido = !a.pid
                 rows[1].second.isEnabled = manualPermitido
                 rows[1].second.alpha = if (manualPermitido) 1f else 0.45f

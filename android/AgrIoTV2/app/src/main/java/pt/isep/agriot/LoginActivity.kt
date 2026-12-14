@@ -35,7 +35,7 @@ class LoginActivity : AppCompatActivity() {
             Toast.makeText(this, "Contacte o administrador para repor a palavra-passe.", Toast.LENGTH_LONG).show()
         }
 
-        // Pressão longa no logótipo: configurar o endereço do servidor (vazio = modo demonstração)
+        // Long press on logo: configure the Flask server address (Tailscale / LAN)
         findViewById<android.view.View>(R.id.brand).setOnLongClickListener {
             showServerDialog()
             true
@@ -70,19 +70,19 @@ class LoginActivity : AppCompatActivity() {
 
     private fun showServerDialog() {
         val et = EditText(this).apply {
-            hint = "http://100.x.y.z:5000"
+            hint = Backend.DEFAULT_URL
             setText(Backend.url)
             setPadding(48, 32, 48, 32)
         }
         AlertDialog.Builder(this)
             .setTitle("Servidor")
-            .setMessage("Endereço do servidor Flask (Tailscale). Deixe vazio para usar o modo demonstração.")
+            .setMessage("Endereço do servidor Flask (Tailscale). Deixe vazio para repor o endereço por defeito.")
             .setView(et)
             .setPositiveButton("Guardar") { _, _ ->
                 Backend.url = et.text.toString()
                 Toast.makeText(
                     this,
-                    if (Backend.url.isBlank()) "Modo demonstração" else "Servidor: ${Backend.url}",
+                    "Servidor: ${Backend.url}",
                     Toast.LENGTH_SHORT
                 ).show()
             }

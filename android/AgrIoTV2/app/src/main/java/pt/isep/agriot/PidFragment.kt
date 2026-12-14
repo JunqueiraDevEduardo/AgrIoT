@@ -7,52 +7,60 @@ import android.view.View
 import android.widget.Button
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import kotlin.math.roundToInt
 
+/**
+ * Real-time PID monitoring and tuning screen.
+ * Polls live temperature, setpoint, and fan PWM/RPM from `servidor.py` and pushes parameter changes directly.
+ */
 class PidFragment : Fragment(R.layout.fragment_pid) {
 
     private class Range(val min: Double, val step: Double, val max: Double)
 
     private val h = Handler(Looper.getMainLooper())
+    private var dragging = false
     private lateinit var chart: LineChartView
     private lateinit var chip: TextView
     private lateinit var btnPausar: Button
-    private lateinit var mOvershoot: TextView
-    private lateinit var mTempo: TextView
+    private lateinit var mTemp: TextView
+    private lateinit var mDuty: TextView
     private lateinit var mErro: TextView
 
     private val tick = object : Runnable {
         override fun run() {
-            if (PidSim.running) PidSim.step()
-            refresh()
-            h.postDelayed(this, 100) // 1 s simulado = 100 ms reais
+            if (!LivePidTracker.paused) pollRealData()
+            h.postDelayed(this, 2000) // matches agriot.py 2 s control cycle
         }
     }
 
     override fun onViewCreated(v: View, savedInstanceState: Bundle?) {
         chart = v.findViewById(R.id.chartPid)
-        chart.maxPoints = PidSim.MAX_POINTS
-        chart.yMin = 15.0
-        chart.yMax = 40.0
+        chart.maxPoints = LivePidTracker.MAX_POINTS
+        chart.yMin = 5.0
+        chart.yMax = 45.0
         chip = v.findViewById(R.id.chipSim)
         btnPausar = v.findViewById(R.id.btnPausar)
-        mOvershoot = v.findViewById(R.id.mOvershoot)
-        mTempo = v.findViewById(R.id.mTempo)
+        mTemp = v.findViewById(R.id.mOvershoot)
+        mDuty = v.findViewById(R.id.mTempo)
         mErro = v.findViewById(R.id.mErro)
 
-        btnPausar.setOnClickListener { PidSim.running = !PidSim.running; refresh() }
-        v.findViewById<Button>(R.id.btnRepor).setOnClickListener { PidSim.reset(); refresh() }
-        bindSliders()
-
-        runAsync({ Backend.repo().pid() }) { r ->
-            if (!isAdded || view == null) return@runAsync
-            r.onSuccess {
-                Params.setpoint = it.setpoint; Params.kp = it.kp; Params.ki = it.ki; Params.kd = it.kd
-                bindSliders()
-            }
+        btnPausar.setOnClickListener {
+            LivePidTracker.paused = !LivePidTracker.paused
+            refresh()
+            if (!LivePidTracker.paused) pollRealData()
         }
+        v.findViewById<Button>(R.id.btnRepor).setOnClickListener {
+            LivePidTracker.reset()
+            refresh()
+            pollRealData()
+        }
+
+        bindSliders()
+        refresh()
+        loadParams()
     }
 
     override fun onResume() {
@@ -65,9 +73,50 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         h.removeCallbacksAndMessages(null)
     }
 
+    private fun loadParams() {
+        runAsync({ Backend.repo().pid() }) { r ->
+            if (!isAdded || view == null) return@runAsync
+            r.onSuccess {
+                Params.setpoint = it.setpoint
+                Params.kp = it.kp
+                Params.ki = it.ki
+                Params.kd = it.kd
+                if (!dragging) bindSliders()
+                refresh()
+            }
+        }
+    }
+
+    private fun pollRealData() {
+        runAsync({
+            val repo = Backend.repo()
+            val s = repo.sensores()
+            val a = repo.atuadores()
+            val p = repo.pid()
+            Triple(s, a, p)
+        }) { r ->
+            if (!isAdded || view == null) return@runAsync
+            r.onSuccess { (s, a, p) ->
+                if (!dragging) {
+                    Params.setpoint = p.setpoint
+                    Params.kp = p.kp
+                    Params.ki = p.ki
+                    Params.kd = p.kd
+                    bindSliders()
+                }
+                LivePidTracker.record(s, a)
+                refresh()
+            }
+            r.onFailure {
+                LivePidTracker.online = false
+                refresh()
+            }
+        }
+    }
+
     private fun bindSliders() {
         val v = requireView()
-        slider(v, R.id.sbSetpoint, R.id.tvSetpoint, Range(15.0, 0.5, 40.0), { Params.setpoint }, { Params.setpoint = it }) { fmt(it) + " °C" }
+        slider(v, R.id.sbSetpoint, R.id.tvSetpoint, Range(5.0, 0.5, 45.0), { Params.setpoint }, { Params.setpoint = it }) { fmt(it) + " °C" }
         slider(v, R.id.sbKp, R.id.tvKp, Range(0.0, 0.5, 50.0), { Params.kp }, { Params.kp = it }) { fmt(it) }
         slider(v, R.id.sbKi, R.id.tvKi, Range(0.0, 0.05, 5.0), { Params.ki }, { Params.ki = it }) { fmt(it, 2) }
         slider(v, R.id.sbKd, R.id.tvKd, Range(0.0, 1.0, 100.0), { Params.kd }, { Params.kd = it }) { fmt(it) }
@@ -80,8 +129,9 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         val sb = v.findViewById<SeekBar>(sbId)
         val tv = v.findViewById<TextView>(tvId)
         sb.setOnSeekBarChangeListener(null)
-        sb.max = ((r.max - r.min) / r.step).roundToInt()
-        sb.progress = ((get() - r.min) / r.step).roundToInt()
+        val maxSteps = ((r.max - r.min) / r.step).roundToInt()
+        sb.max = maxSteps
+        sb.progress = ((get() - r.min) / r.step).roundToInt().coerceIn(0, maxSteps)
         tv.text = format(get())
         sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
@@ -90,10 +140,20 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
                 tv.text = format(value)
             }
 
-            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStartTrackingTouch(s: SeekBar?) {
+                dragging = true
+            }
+
             override fun onStopTrackingTouch(s: SeekBar?) {
+                dragging = false
                 val p = PidParams(Params.setpoint, Params.kp, Params.ki, Params.kd)
-                runAsync({ Backend.repo().setPid(p) }) { }
+                runAsync({ Backend.repo().setPid(p) }) { res ->
+                    if (!isAdded || view == null) return@runAsync
+                    res.onFailure {
+                        Toast.makeText(requireContext(), it.message ?: "Erro ao guardar PID", Toast.LENGTH_SHORT).show()
+                    }
+                    pollRealData()
+                }
             }
         })
     }
@@ -101,19 +161,32 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
     private fun refresh() {
         if (!isAdded || view == null) return
         val ctx = requireContext()
-        val toRange = { out: Double -> 15.0 + out / 100.0 * 25.0 }
+        val toRange = { out: Double -> 5.0 + out / 100.0 * 40.0 }
         chart.setData(
             listOf(
-                LineChartView.Serie(PidSim.saidas.map(toRange), ContextCompat.getColor(ctx, R.color.icon_blue), width = 1.5f),
-                LineChartView.Serie(PidSim.setpoints, ContextCompat.getColor(ctx, R.color.icon_orange), dashed = true, width = 2f),
-                LineChartView.Serie(PidSim.temps, ContextCompat.getColor(ctx, R.color.green_primary), width = 3f)
+                LineChartView.Serie(LivePidTracker.saidas.map(toRange), ContextCompat.getColor(ctx, R.color.icon_blue), width = 1.5f),
+                LineChartView.Serie(LivePidTracker.setpoints, ContextCompat.getColor(ctx, R.color.icon_orange), dashed = true, width = 2f),
+                LineChartView.Serie(LivePidTracker.temps, ContextCompat.getColor(ctx, R.color.green_primary), width = 3f)
             )
         )
-        mOvershoot.text = fmtPt(PidSim.overshootPercent()) + " %"
-        val t = PidSim.tempoResposta()
-        mTempo.text = if (t < 0) "-- s" else "$t s"
-        mErro.text = fmtPt(PidSim.erroFinal(), 2) + " °C"
-        chip.text = if (PidSim.running) "A simular" else "Em pausa"
-        btnPausar.text = if (PidSim.running) "PAUSAR" else "RETOMAR"
+        mTemp.text = if (LivePidTracker.online && LivePidTracker.tempValida && LivePidTracker.temps.isNotEmpty()) {
+            fmtPt(LivePidTracker.lastTemp) + " °C"
+        } else {
+            "-- °C"
+        }
+        mDuty.text = if (LivePidTracker.online) {
+            "${fmtPt(LivePidTracker.lastDuty, 0)} %"
+        } else {
+            "-- %"
+        }
+        val err = LivePidTracker.currentError()
+        mErro.text = if (LivePidTracker.online && err != null) fmtPt(err, 2) + " °C" else "-- °C"
+        chip.text = when {
+            LivePidTracker.paused -> "Em pausa"
+            !LivePidTracker.online -> "Offline"
+            LivePidTracker.pidAtivo -> "PID Ativo"
+            else -> "PID Inativo"
+        }
+        btnPausar.text = if (LivePidTracker.paused) "RETOMAR" else "PAUSAR"
     }
 }

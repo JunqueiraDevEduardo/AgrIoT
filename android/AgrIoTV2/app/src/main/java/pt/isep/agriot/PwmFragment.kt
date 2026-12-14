@@ -14,14 +14,17 @@ import androidx.fragment.app.Fragment
 import kotlin.math.roundToInt
 
 /**
- * Ecrã de Controlo e Simulação da Ventoinha por PWM.
- * Permite simulação gráfica contínua da resposta térmica e ajuste manual de rotações.
+ * Real-time PWM Fan control and monitoring screen.
+ * Displays live tachometer RPM, real PWM duty cycle, and live BME280 temperature from `servidor.py`.
  */
 class PwmFragment : Fragment(R.layout.fragment_pwm) {
 
     private val h = Handler(Looper.getMainLooper())
     private var loading = false
+    private var dragging = false
     private var pidAtivo = false
+    private var selectedDuty = 0.0
+    private var lastRealRpm = 0
 
     private lateinit var chart: LineChartView
     private lateinit var chipSimPwm: TextView
@@ -43,26 +46,18 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
     private lateinit var btnPwm75: Button
     private lateinit var btnPwm100: Button
 
-    private val tickSim = object : Runnable {
-        override fun run() {
-            if (PwmSim.running) PwmSim.step()
-            refreshSim()
-            h.postDelayed(this, 100) // 1 s simulado = 100 ms reais
-        }
-    }
-
     private val tickTelemetry = object : Runnable {
         override fun run() {
-            loadTelemetry()
-            h.postDelayed(this, 3000)
+            if (!LivePwmTracker.paused) loadTelemetry()
+            h.postDelayed(this, 2000) // matches agriot.py 2 s control cycle
         }
     }
 
     override fun onViewCreated(v: View, savedInstanceState: Bundle?) {
         chart = v.findViewById(R.id.chartPwm)
-        chart.maxPoints = PwmSim.MAX_POINTS
-        chart.yMin = 15.0
-        chart.yMax = 40.0
+        chart.maxPoints = LivePwmTracker.MAX_POINTS
+        chart.yMin = 5.0
+        chart.yMax = 45.0
 
         chipSimPwm = v.findViewById(R.id.chipSimPwm)
         tvPwmSimRpm = v.findViewById(R.id.tvPwmSimRpm)
@@ -83,36 +78,42 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
         btnPwm75 = v.findViewById(R.id.btnPwm75)
         btnPwm100 = v.findViewById(R.id.btnPwm100)
 
-        // Controlo da simulação (Pausar / Repor)
+        sbDuty.progress = 0
+
+        // Live chart pause / clear controls
         btnPausarPwm.setOnClickListener {
-            PwmSim.running = !PwmSim.running
-            refreshSim()
+            LivePwmTracker.paused = !LivePwmTracker.paused
+            refreshChart()
+            if (!LivePwmTracker.paused) loadTelemetry()
         }
         btnReporPwm.setOnClickListener {
-            PwmSim.reset()
-            refreshSim()
+            LivePwmTracker.reset()
+            refreshChart()
+            loadTelemetry()
         }
 
-        // Switch de ativação manual do PWM
+        // Manual PWM ON/OFF switch
         swPwmAtivo.setOnCheckedChangeListener { _, checked ->
             if (loading) return@setOnCheckedChangeListener
-            val targetDuty = if (checked) (if (PwmSim.duty > 0) PwmSim.duty else 45.0) else 0.0
+            val targetDuty = if (checked) (if (selectedDuty > 0) selectedDuty else 50.0) else 0.0
             applyPwm(targetDuty, checked)
         }
 
-        // Slider contínuo de PWM
+        // Continuous manual PWM duty slider
         sbDuty.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) {
-                    val d = progress.toDouble()
-                    PwmSim.setDuty(d)
-                    updateSliderLabel(d)
+                    selectedDuty = progress.toDouble()
+                    updateSliderLabel(selectedDuty, lastRealRpm)
                 }
             }
 
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                dragging = true
+            }
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                dragging = false
                 val p = seekBar?.progress ?: 0
                 val d = p.toDouble()
                 applyPwm(d, p > 0)
@@ -130,11 +131,11 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
         btnPwm75.setOnClickListener { preset(75.0) }
         btnPwm100.setOnClickListener { preset(100.0) }
 
-        // Botão para desativar PID caso esteja em controlo automático
+        // Disable PID and switch to manual PWM control on the server
         btnDesativarPid.setOnClickListener {
             runAsync({
                 Backend.repo().setAtuador("pid", false)
-                Backend.repo().setPwm(PwmSim.duty.coerceAtLeast(40.0), true)
+                Backend.repo().setPwm(selectedDuty.coerceAtLeast(50.0), true)
             }) { r ->
                 if (!isAdded || view == null) return@runAsync
                 r.onSuccess {
@@ -145,13 +146,12 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
             }
         }
 
-        updateSliderLabel(PwmSim.duty)
-        refreshSim()
+        updateSliderLabel(selectedDuty, lastRealRpm)
+        refreshChart()
     }
 
     override fun onResume() {
         super.onResume()
-        h.post(tickSim)
         h.post(tickTelemetry)
     }
 
@@ -161,9 +161,9 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
     }
 
     private fun applyPwm(duty: Double, ligado: Boolean) {
-        val target = if (ligado) duty else 0.0
-        PwmSim.setDuty(target)
-        updateSliderLabel(target)
+        val target = if (ligado) duty.coerceIn(0.0, 100.0) else 0.0
+        selectedDuty = target
+        updateSliderLabel(target, lastRealRpm)
         runAsync({ Backend.repo().setPwm(target, ligado) }) { r ->
             if (!isAdded || view == null) return@runAsync
             r.onFailure {
@@ -173,37 +173,59 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
         }
     }
 
-    private fun updateSliderLabel(d: Double) {
-        val rpm = if (d > 0.0) (600 + d * 38).toInt() else 0
-        tvSliderDutyDisplay.text = "${d.roundToInt()} % · $rpm RPM"
+    private fun updateSliderLabel(d: Double, realRpm: Int) {
+        tvSliderDutyDisplay.text = "${d.roundToInt()} % · $realRpm RPM"
     }
 
-    private fun refreshSim() {
+    private fun refreshChart() {
         if (!isAdded || view == null) return
         val ctx = requireContext()
-        val toRange = { out: Double -> 15.0 + out / 100.0 * 25.0 }
+        val toRange = { out: Double -> 5.0 + out / 100.0 * 40.0 }
 
         chart.setData(
             listOf(
-                LineChartView.Serie(PwmSim.saidas.map(toRange), ContextCompat.getColor(ctx, R.color.icon_blue), width = 1.5f),
-                LineChartView.Serie(PwmSim.alvos, ContextCompat.getColor(ctx, R.color.icon_orange), dashed = true, width = 2f),
-                LineChartView.Serie(PwmSim.temps, ContextCompat.getColor(ctx, R.color.green_primary), width = 3f)
+                LineChartView.Serie(LivePwmTracker.saidas.map(toRange), ContextCompat.getColor(ctx, R.color.icon_blue), width = 1.5f),
+                LineChartView.Serie(LivePwmTracker.setpoints, ContextCompat.getColor(ctx, R.color.icon_orange), dashed = true, width = 2f),
+                LineChartView.Serie(LivePwmTracker.temps, ContextCompat.getColor(ctx, R.color.green_primary), width = 3f)
             )
         )
 
-        tvPwmSimRpm.text = "${PwmSim.rpm}"
-        tvPwmSimTeq.text = "${fmtPt(PwmSim.tempEstabilizada())} °C"
-        tvPwmSimTaxa.text = "${fmtPt(PwmSim.taxaVariacao())} °C/m"
-        chipSimPwm.text = if (PwmSim.running) "A simular" else "Em pausa"
-        btnPausarPwm.text = if (PwmSim.running) "PAUSAR" else "RETOMAR"
+        tvPwmSimRpm.text = if (LivePwmTracker.online) "${LivePwmTracker.lastRpm}" else "--"
+        tvPwmSimTeq.text = if (LivePwmTracker.online && LivePwmTracker.tempValida && LivePwmTracker.temps.isNotEmpty()) {
+            "${fmtPt(LivePwmTracker.lastTemp)} °C"
+        } else {
+            "-- °C"
+        }
+        tvPwmSimTaxa.text = if (LivePwmTracker.online && LivePwmTracker.temps.size >= 2) {
+            "${fmtPt(LivePwmTracker.taxaVariacao())} °C/m"
+        } else {
+            "-- °C/m"
+        }
+        chipSimPwm.text = when {
+            LivePwmTracker.paused -> "Em pausa"
+            !LivePwmTracker.online -> "Offline"
+            LivePwmTracker.pidAtivo -> "PID Ativo"
+            else -> "Tempo real"
+        }
+        btnPausarPwm.text = if (LivePwmTracker.paused) "RETOMAR" else "PAUSAR"
     }
 
     private fun loadTelemetry() {
-        runAsync({ Backend.repo().atuadores() }) { r ->
+        runAsync({
+            val repo = Backend.repo()
+            val s = repo.sensores()
+            val a = repo.atuadores()
+            val p = runCatching { repo.pid() }.getOrNull()
+            Triple(s, a, p)
+        }) { r ->
             if (!isAdded || view == null) return@runAsync
-            r.onSuccess { a ->
+            r.onSuccess { (s, a, p) ->
+                if (p != null) Params.setpoint = p.setpoint
+                LivePwmTracker.record(s, a)
+
                 loading = true
                 pidAtivo = a.pid
+                lastRealRpm = a.rpm
                 cardPidWarning.visibility = if (a.pid) View.VISIBLE else View.GONE
 
                 val ventLigada = a.ventoinha || a.duty > 0.0
@@ -219,12 +241,17 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
                     it.alpha = if (manualPermitido) 1f else 0.45f
                 }
 
-                if (!a.pid && a.duty > 0.0) {
-                    PwmSim.setDuty(a.duty)
-                    sbDuty.progress = a.duty.roundToInt()
-                    updateSliderLabel(a.duty)
+                if (!dragging) {
+                    selectedDuty = a.duty
+                    sbDuty.progress = a.duty.roundToInt().coerceIn(0, 100)
+                    updateSliderLabel(a.duty, a.rpm)
                 }
                 loading = false
+                refreshChart()
+            }
+            r.onFailure {
+                LivePwmTracker.online = false
+                refreshChart()
             }
         }
     }

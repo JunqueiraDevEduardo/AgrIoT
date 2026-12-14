@@ -12,7 +12,10 @@ data class Sensores(
     val humidadeAr: Double,
     val humidadeSolo: Double,
     val pressao: Double,
-    val historico: List<Double>
+    val historico: List<Double>,
+    val temperaturaValida: Boolean = true,
+    val humidadeSoloValida: Boolean = true,
+    val online: Boolean = true
 )
 
 data class Atuadores(
@@ -21,9 +24,13 @@ data class Atuadores(
     val aquecedor: Boolean,
     val pid: Boolean,
     val histerese: Boolean = false,
-    val duty: Double = 0.0,   // duty cycle PWM da ventoinha (%)
-    val rpm: Int = 0,         // velocidade medida pelo tacómetro
-    val pwm: Boolean = false  // modo PWM manual ativo
+    val duty: Double = 0.0,         // requested/active PWM duty cycle (%)
+    val rpm: Int = 0,               // real fan speed measured by tachometer (GPIO13)
+    val pwm: Boolean = false,       // manual PWM mode active
+    val online: Boolean = true,     // whether agriot.py is actively reporting
+    val luzReal: Boolean = luz,
+    val aquecedorReal: Boolean = aquecedor,
+    val dutyReal: Double = duty
 )
 
 data class PidParams(val setpoint: Double, val kp: Double, val ki: Double, val kd: Double)

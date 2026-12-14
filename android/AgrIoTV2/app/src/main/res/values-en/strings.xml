@@ -14,7 +14,7 @@
     <string name="pause">PAUSE</string>
     <string name="resume">RESUME</string>
     <string name="reset">RESET</string>
-    <string name="simulating">Simulating</string>
+    <string name="simulating">Live</string>
     <string name="in_pause">Paused</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>

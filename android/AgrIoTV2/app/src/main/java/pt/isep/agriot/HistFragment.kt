@@ -7,16 +7,21 @@ import android.view.View
 import android.widget.Button
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import kotlin.math.roundToInt
 
-/** Simulação do aquecimento por histerese (relé): liga em T < Tset − h, desliga em T ≥ Tset. */
+/**
+ * Real-time Hysteresis monitoring and tuning screen.
+ * Displays live BME280 temperature and GPIO17 heater relay telemetry from `servidor.py`.
+ */
 class HistFragment : Fragment(R.layout.fragment_hist) {
 
     private class Range(val min: Double, val step: Double, val max: Double)
 
     private val h = Handler(Looper.getMainLooper())
+    private var dragging = false
     private lateinit var chart: LineChartView
     private lateinit var chip: TextView
     private lateinit var btnPausar: Button
@@ -26,34 +31,36 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
 
     private val tick = object : Runnable {
         override fun run() {
-            if (HistSim.running) HistSim.step()
-            refresh()
-            h.postDelayed(this, 100) // 1 s simulado = 100 ms reais
+            if (!LiveHistTracker.paused) pollRealData()
+            h.postDelayed(this, 2000) // matches agriot.py 2 s control cycle
         }
     }
 
     override fun onViewCreated(v: View, savedInstanceState: Bundle?) {
         chart = v.findViewById(R.id.chartHist)
-        chart.maxPoints = HistSim.MAX_POINTS
-        chart.yMin = 14.0
-        chart.yMax = 36.0
+        chart.maxPoints = LiveHistTracker.MAX_POINTS
+        chart.yMin = 5.0
+        chart.yMax = 45.0
         chip = v.findViewById(R.id.chipSimH)
         btnPausar = v.findViewById(R.id.btnPausarH)
         mComut = v.findViewById(R.id.hComut)
         mLigado = v.findViewById(R.id.hLigado)
         mAmpl = v.findViewById(R.id.hAmpl)
 
-        btnPausar.setOnClickListener { HistSim.running = !HistSim.running; refresh() }
-        v.findViewById<Button>(R.id.btnReporH).setOnClickListener { HistSim.reset(); refresh() }
-        bindSliders()
-
-        runAsync({ Backend.repo().histerese() }) { r ->
-            if (!isAdded || view == null) return@runAsync
-            r.onSuccess {
-                Params.setpoint = it.setpoint; Params.h = it.h
-                bindSliders()
-            }
+        btnPausar.setOnClickListener {
+            LiveHistTracker.paused = !LiveHistTracker.paused
+            refresh()
+            if (!LiveHistTracker.paused) pollRealData()
         }
+        v.findViewById<Button>(R.id.btnReporH).setOnClickListener {
+            LiveHistTracker.reset()
+            refresh()
+            pollRealData()
+        }
+
+        bindSliders()
+        refresh()
+        loadParams()
     }
 
     override fun onResume() {
@@ -66,10 +73,47 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
         h.removeCallbacksAndMessages(null)
     }
 
+    private fun loadParams() {
+        runAsync({ Backend.repo().histerese() }) { r ->
+            if (!isAdded || view == null) return@runAsync
+            r.onSuccess {
+                Params.setpoint = it.setpoint
+                Params.h = it.h
+                if (!dragging) bindSliders()
+                refresh()
+            }
+        }
+    }
+
+    private fun pollRealData() {
+        runAsync({
+            val repo = Backend.repo()
+            val s = repo.sensores()
+            val a = repo.atuadores()
+            val hp = repo.histerese()
+            Triple(s, a, hp)
+        }) { r ->
+            if (!isAdded || view == null) return@runAsync
+            r.onSuccess { (s, a, hp) ->
+                if (!dragging) {
+                    Params.setpoint = hp.setpoint
+                    Params.h = hp.h
+                    bindSliders()
+                }
+                LiveHistTracker.record(s, a)
+                refresh()
+            }
+            r.onFailure {
+                LiveHistTracker.online = false
+                refresh()
+            }
+        }
+    }
+
     private fun bindSliders() {
         val v = requireView()
-        slider(v, R.id.sbSetpointH, R.id.tvSetpointH, Range(15.0, 0.5, 40.0), { Params.setpoint }, { Params.setpoint = it }) { fmt(it) + " °C" }
-        slider(v, R.id.sbH, R.id.tvH, Range(0.5, 0.5, 6.0), { Params.h }, { Params.h = it }) { fmt(it) + " °C" }
+        slider(v, R.id.sbSetpointH, R.id.tvSetpointH, Range(5.0, 0.5, 45.0), { Params.setpoint }, { Params.setpoint = it }) { fmt(it) + " °C" }
+        slider(v, R.id.sbH, R.id.tvH, Range(0.1, 0.1, 10.0), { Params.h }, { Params.h = it }) { fmt(it) + " °C" }
     }
 
     private fun slider(
@@ -79,8 +123,9 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
         val sb = v.findViewById<SeekBar>(sbId)
         val tv = v.findViewById<TextView>(tvId)
         sb.setOnSeekBarChangeListener(null)
-        sb.max = ((r.max - r.min) / r.step).roundToInt()
-        sb.progress = ((get() - r.min) / r.step).roundToInt()
+        val maxSteps = ((r.max - r.min) / r.step).roundToInt()
+        sb.max = maxSteps
+        sb.progress = ((get() - r.min) / r.step).roundToInt().coerceIn(0, maxSteps)
         tv.text = format(get())
         sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
@@ -89,10 +134,20 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
                 tv.text = format(value)
             }
 
-            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStartTrackingTouch(s: SeekBar?) {
+                dragging = true
+            }
+
             override fun onStopTrackingTouch(s: SeekBar?) {
+                dragging = false
                 val p = HistParams(Params.setpoint, Params.h)
-                runAsync({ Backend.repo().setHisterese(p) }) { }
+                runAsync({ Backend.repo().setHisterese(p) }) { res ->
+                    if (!isAdded || view == null) return@runAsync
+                    res.onFailure {
+                        Toast.makeText(requireContext(), it.message ?: "Erro ao guardar histerese", Toast.LENGTH_SHORT).show()
+                    }
+                    pollRealData()
+                }
             }
         })
     }
@@ -100,19 +155,25 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
     private fun refresh() {
         if (!isAdded || view == null) return
         val ctx = requireContext()
-        val rele = HistSim.reles.map { if (it) 18.5 else 15.5 }
+        val rele = LiveHistTracker.reles.map { if (it) 12.0 else 7.0 }
         chart.setData(
             listOf(
                 LineChartView.Serie(rele, ContextCompat.getColor(ctx, R.color.icon_purple), width = 1.8f),
-                LineChartView.Serie(HistSim.limites, ContextCompat.getColor(ctx, R.color.icon_blue), dashed = true, width = 2f),
-                LineChartView.Serie(HistSim.setpoints, ContextCompat.getColor(ctx, R.color.icon_orange), dashed = true, width = 2f),
-                LineChartView.Serie(HistSim.temps, ContextCompat.getColor(ctx, R.color.green_primary), width = 3f)
+                LineChartView.Serie(LiveHistTracker.limites, ContextCompat.getColor(ctx, R.color.icon_blue), dashed = true, width = 2f),
+                LineChartView.Serie(LiveHistTracker.setpoints, ContextCompat.getColor(ctx, R.color.icon_orange), dashed = true, width = 2f),
+                LineChartView.Serie(LiveHistTracker.temps, ContextCompat.getColor(ctx, R.color.green_primary), width = 3f)
             )
         )
-        mComut.text = HistSim.comutacoes.toString()
-        mLigado.text = fmtPt(HistSim.tempoLigadoPercent(), 0) + " %"
-        mAmpl.text = fmtPt(HistSim.amplitude(), 1) + " °C"
-        chip.text = if (!HistSim.running) "Em pausa" else if (HistSim.rele) "Relé ligado" else "Relé desligado"
-        btnPausar.text = if (HistSim.running) "PAUSAR" else "RETOMAR"
+        mComut.text = LiveHistTracker.comutacoes.toString()
+        mLigado.text = fmtPt(LiveHistTracker.tempoLigadoPercent(), 0) + " %"
+        mAmpl.text = fmtPt(LiveHistTracker.amplitude(), 1) + " °C"
+        chip.text = when {
+            LiveHistTracker.paused -> "Em pausa"
+            !LiveHistTracker.online -> "Offline"
+            !LiveHistTracker.histereseAtiva -> "Histerese OFF"
+            LiveHistTracker.releReal -> "Relé ligado"
+            else -> "Relé desligado"
+        }
+        btnPausar.text = if (LiveHistTracker.paused) "RETOMAR" else "PAUSAR"
     }
 }

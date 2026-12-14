@@ -14,7 +14,7 @@
     <string name="pause">PAUSAR</string>
     <string name="resume">RETOMAR</string>
     <string name="reset">REPOR</string>
-    <string name="simulating">A simular</string>
+    <string name="simulating">Tempo real</string>
     <string name="in_pause">Em pausa</string>
     <string name="save">Guardar</string>
     <string name="cancel">Cancelar</string>

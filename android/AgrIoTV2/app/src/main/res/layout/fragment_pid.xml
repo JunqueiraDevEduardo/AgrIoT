@@ -46,7 +46,7 @@
                         style="@style/Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="A simular" />
+                        android:text="Tempo real" />
                 </LinearLayout>
 
                 <pt.isep.agriot.LineChartView
@@ -107,7 +107,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-condensed"
-                            android:text="0,0 %"
+                            android:text="-- °C"
                             android:textColor="@color/text_primary"
                             android:textSize="22sp"
                             android:textStyle="bold" />
@@ -116,7 +116,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Overshoot"
+                            android:text="Temp. real"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -136,7 +136,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-condensed"
-                            android:text="0 s"
+                            android:text="-- %"
                             android:textColor="@color/text_primary"
                             android:textSize="22sp"
                             android:textStyle="bold" />
@@ -145,7 +145,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tempo de resposta"
+                            android:text="Saída PWM"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -165,7 +165,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-condensed"
-                            android:text="0,00 °C"
+                            android:text="-- °C"
                             android:textColor="@color/text_primary"
                             android:textSize="22sp"
                             android:textStyle="bold" />
@@ -174,7 +174,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Erro final"
+                            android:text="Erro (T − Tset)"
                             android:textSize="10sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -354,7 +354,7 @@
                         android:layout_height="46dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="REPOR" />
+                        android:text="LIMPAR" />
                 </LinearLayout>
 
                 <TextView

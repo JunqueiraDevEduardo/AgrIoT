@@ -160,7 +160,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Auditoria e telemetria: Estufa #1, #2 e #3"
+                            android:text="Auditoria e telemetria: Estufa #1 e #2"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>

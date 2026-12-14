@@ -16,7 +16,7 @@ import androidx.fragment.app.Fragment
 /** Ecrã partilhado: "Novo Utilizador" (POST) e "Editar Utilizador" (PUT / DELETE). */
 class UserFormFragment : Fragment(R.layout.fragment_user_form) {
 
-    private val estufas = listOf("Estufa #1", "Estufa #2", "Estufa #3")
+    private val estufas = listOf("Estufa #1", "Estufa #2", "Estufa #1, Estufa #2")
     private var editId: String? = null
     private var admin = false
 

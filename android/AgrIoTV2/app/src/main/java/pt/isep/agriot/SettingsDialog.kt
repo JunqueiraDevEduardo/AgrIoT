@@ -55,17 +55,13 @@ object SettingsDialog {
         }
 
         fun updateServerDisplay() {
-            tvServerUrl.text = if (Backend.url.isBlank()) {
-                if (selectedLang == "en") "Demo Mode (Local simulation)" else "Modo Demonstração (Simulado)"
-            } else {
-                Backend.url
-            }
+            tvServerUrl.text = Backend.url
         }
         updateServerDisplay()
 
         btnConfigServer.setOnClickListener {
             val et = EditText(activity).apply {
-                hint = "http://100.x.y.z:5000"
+                hint = Backend.DEFAULT_URL
                 setText(Backend.url)
                 setPadding(48, 32, 48, 32)
             }
@@ -73,9 +69,9 @@ object SettingsDialog {
                 .setTitle(if (selectedLang == "en") "Server Configuration" else "Configuração do Servidor")
                 .setMessage(
                     if (selectedLang == "en")
-                        "Flask server IP (Tailscale). Leave empty for demo mode."
+                        "Flask server IP (Tailscale). Leave empty to restore the default address."
                     else
-                        "Endereço IP do servidor Flask (Tailscale). Deixe vazio para modo demonstração."
+                        "Endereço IP do servidor Flask (Tailscale). Deixe vazio para repor o endereço por defeito."
                 )
                 .setView(et)
                 .setPositiveButton(if (selectedLang == "en") "Save" else "Guardar") { _, _ ->
@@ -83,11 +79,7 @@ object SettingsDialog {
                     updateServerDisplay()
                     Toast.makeText(
                         activity,
-                        if (Backend.url.isBlank()) {
-                            if (selectedLang == "en") "Demo Mode active" else "Modo demonstração ativo"
-                        } else {
-                            "Servidor: ${Backend.url}"
-                        },
+                        (if (selectedLang == "en") "Server: " else "Servidor: ") + Backend.url,
                         Toast.LENGTH_SHORT
                     ).show()
                 }

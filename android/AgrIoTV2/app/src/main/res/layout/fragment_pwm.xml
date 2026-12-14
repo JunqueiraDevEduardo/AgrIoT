@@ -20,7 +20,7 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Card 1: Simulação Gráfica em Tempo Real da Ventoinha PWM -->
+            <!-- Card 1: Telemetria Gráfica em Tempo Real da Ventoinha PWM -->
             <LinearLayout
                 style="@style/Card"
                 android:layout_width="match_parent"
@@ -38,7 +38,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-condensed"
-                        android:text="Simulação Térmica da Ventoinha (PWM)"
+                        android:text="Telemetria em Tempo Real (PWM)"
                         android:textColor="@color/text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -48,7 +48,7 @@
                         style="@style/Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="A simular" />
+                        android:text="Tempo real" />
                 </LinearLayout>
 
                 <pt.isep.agriot.LineChartView
@@ -75,7 +75,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
-                        android:text="●  Alvo Térmico"
+                        android:text="●  Setpoint"
                         android:textColor="@color/icon_orange"
                         android:textSize="11sp" />
 
@@ -88,7 +88,7 @@
                         android:textSize="11sp" />
                 </LinearLayout>
 
-                <!-- Três mini-cartões com as métricas dinâmicas da simulação -->
+                <!-- Três mini-cartões com métricas reais medidas -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -110,7 +110,7 @@
                             style="@style/ValueBig"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="2310"
+                            android:text="--"
                             android:textSize="20sp" />
 
                         <TextView
@@ -137,14 +137,14 @@
                             style="@style/ValueBig"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="27,5 °C"
+                            android:text="-- °C"
                             android:textSize="20sp" />
 
                         <TextView
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Temp. Alvo"
+                            android:text="Temp. Real"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -163,7 +163,7 @@
                             style="@style/ValueBig"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="-0,8 °C/m"
+                            android:text="-- °C/m"
                             android:textSize="20sp" />
 
                         <TextView
@@ -175,7 +175,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Botões de controlo da simulação -->
+                <!-- Botões de controlo do gráfico em tempo real -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -199,7 +199,7 @@
                         android:layout_height="42dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="REPOR"
+                        android:text="LIMPAR"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -289,7 +289,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-condensed"
-                        android:text="45 % · 2310 RPM"
+                        android:text="0 % · 0 RPM"
                         android:textColor="@color/green_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -301,7 +301,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:max="100"
-                    android:progress="45"
+                    android:progress="0"
                     android:progressTint="@color/green_primary"
                     android:thumbTint="@color/green_primary" />
 
@@ -450,7 +450,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="2dp"
-                    android:text="• Frequência PWM: 25 kHz no GPIO12 (inviolável, elimina ruído audível).\n• Tacómetro: GPIO13 com pull-up de 4,7 kΩ, 2 impulsos por rotação.\n• Relação de Velocidade: RPM ≈ 600 + (Duty % × 38).\n• Proteção contra Falha: Se desligada, duty passa a 0% para economizar energia."
+                    android:text="• Frequência PWM: 25 kHz no GPIO12 (elimina ruído audível).\n• Tacómetro: GPIO13 com pull-up, 2 impulsos por rotação (leitura real em RPM).\n• Proteção mútua: a ventoinha e o aquecedor nunca trabalham em simultâneo.\n• Arranque/fecho seguro: se desligada ou offline, o duty passa a 0%."
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp" />
             </LinearLayout>

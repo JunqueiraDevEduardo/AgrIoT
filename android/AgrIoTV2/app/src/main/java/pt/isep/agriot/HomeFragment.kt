@@ -29,7 +29,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val tickData = object : Runnable {
         override fun run() {
             load()
-            h.postDelayed(this, 5000)
+            h.postDelayed(this, 3000)
         }
     }
 
@@ -42,7 +42,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val main = activity as MainActivity
 
         v.findViewById<TextView>(R.id.greeting).text = "Olá, ${Session.nome}"
-        chip.text = "●  ${Session.estufa} · Online"
+        chip.text = "●  ${Session.estufa} · A ligar..."
+        miniTemp.text = "--°C"
+        miniHum.text = "--%"
+        miniSolo.text = "--%"
 
         v.findViewById<View>(R.id.btnLogout).setOnClickListener { main.logout() }
         v.findViewById<View>(R.id.btnSettings).setOnClickListener { SettingsDialog.show(requireActivity()) }
@@ -74,12 +77,17 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         runAsync({ Backend.repo().sensores() }) { r ->
             if (!isAdded || view == null) return@runAsync
             r.onSuccess {
-                chip.text = "●  ${Session.estufa} · Online"
-                miniTemp.text = fmt(it.temperatura) + "°C"
-                miniHum.text = fmt(it.humidadeAr, 0) + "%"
-                miniSolo.text = fmt(it.humidadeSolo, 0) + "%"
+                chip.text = if (it.online) "●  ${Session.estufa} · Online" else "●  ${Session.estufa} · HW Offline"
+                miniTemp.text = if (it.online && it.temperaturaValida) fmt(it.temperatura) + "°C" else "--°C"
+                miniHum.text = if (it.online && it.temperaturaValida) fmt(it.humidadeAr, 0) + "%" else "--%"
+                miniSolo.text = if (it.online && it.humidadeSoloValida) fmt(it.humidadeSolo, 0) + "%" else "--%"
             }
-            r.onFailure { chip.text = "●  ${Session.estufa} · Offline" }
+            r.onFailure {
+                chip.text = "●  ${Session.estufa} · Offline"
+                miniTemp.text = "--°C"
+                miniHum.text = "--%"
+                miniSolo.text = "--%"
+            }
         }
     }
 }

@@ -46,7 +46,7 @@
                         style="@style/Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="A simular" />
+                        android:text="Tempo real" />
                 </LinearLayout>
 
                 <pt.isep.agriot.LineChartView
@@ -285,7 +285,7 @@
                         android:layout_height="46dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="REPOR" />
+                        android:text="LIMPAR" />
                 </LinearLayout>
 
                 <TextView

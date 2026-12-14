@@ -1,220 +1,193 @@
 package pt.isep.agriot
 
-import kotlin.math.abs
 import kotlin.math.max
 
-/** Parâmetros partilhados pelo PID e pela histerese (um único setpoint Tset, como no relatório). */
+/**
+ * Shared control parameters synced with `servidor.py` / `basedados.py`.
+ * Defaults match `PARAMETROS_INICIAIS` in `raspberry/basedados.py`.
+ */
 object Params {
-    var setpoint = 28.0
-    var h = 2.0
-    var kp = 12.0
-    var ki = 0.4
-    var kd = 2.0
+    var setpoint = 25.0
+    var h = 1.0
+    var kp = 10.0
+    var ki = 0.1
+    var kd = 0.0
 }
 
 /**
- * Controlador PID da ventoinha (secção 3.1.1 do relatório).
- * e_k = T_k - Tset;  u_k = Kp*e + Ki*Ts*soma(e) + Kd*(e_k - e_k-1)/Ts, limitado a 0-100 %.
- * A ventoinha só atua quando T > Tset (só consegue arrefecer): com e <= 0 a saída é 0.
+ * Live telemetry history buffer for the PID screen.
+ * Stores real measurements polled from `servidor.py` (BME280 temperature, active setpoint, real fan PWM & RPM).
  */
-class PidController(var kp: Double = 0.0, var ki: Double = 0.0, var kd: Double = 0.0) {
-    private var soma = 0.0
-    private var anterior = 0.0
-    private var primeiro = true
+object LivePidTracker {
+    const val MAX_POINTS = 120
 
-    fun update(setpoint: Double, temperatura: Double, ts: Double): Double {
-        val e = temperatura - setpoint
-        if (e <= 0.0) {
-            soma = 0.0; anterior = e; primeiro = false
-            return 0.0
-        }
-        val d = if (primeiro) 0.0 else (e - anterior) / ts
-        val candidata = soma + e
-        val bruta = kp * e + ki * ts * candidata + kd * d
-        if (bruta <= 100.0) soma = candidata // anti-windup: não acumula com a saída saturada
-        anterior = e; primeiro = false
-        return bruta.coerceIn(0.0, 100.0)
-    }
+    var paused = false
+    var online = false
+    var pidAtivo = false
+    var tempValida = false
+    var lastTemp = 0.0
+    var lastDuty = 0.0
+    var lastRpm = 0
 
-    fun reset() {
-        soma = 0.0; anterior = 0.0; primeiro = true
-    }
-}
-
-/** Simulação da ventoinha com PID: estufa quente (35 °C sem ventilação) que a ventoinha arrefece. */
-object PidSim {
-    const val MAX_POINTS = 300
-    private const val T_EQ = 35.0      // temperatura de equilíbrio sem ventoinha
-    private const val K_VENT = 0.15    // efeito de arrefecimento por % de duty
-    private const val TAU = 40.0
-    private const val T_INICIAL = 33.0
-
-    var running = true
-    var temp = T_INICIAL
-
-    private val ctrl = PidController()
     val temps = ArrayList<Double>()
     val setpoints = ArrayList<Double>()
     val saidas = ArrayList<Double>()
 
-    init {
-        reset()
-    }
+    fun record(s: Sensores, a: Atuadores) {
+        online = s.online && a.online
+        pidAtivo = a.pid
+        tempValida = s.temperaturaValida
+        lastDuty = a.dutyReal
+        lastRpm = a.rpm
 
-    fun reset() {
-        temp = T_INICIAL
-        ctrl.reset()
-        temps.clear(); setpoints.clear(); saidas.clear()
-        temps.add(temp); setpoints.add(Params.setpoint); saidas.add(0.0)
-        running = true
-    }
-
-    /** Avança Ts = 1 s de tempo simulado com transição contínua. */
-    fun step() {
-        ctrl.kp = Params.kp; ctrl.ki = Params.ki; ctrl.kd = Params.kd
-        val u = ctrl.update(Params.setpoint, temp, 1.0)
-        temp += ((T_EQ - temp) - K_VENT * u) / TAU
+        if (!s.temperaturaValida) return
+        lastTemp = s.temperatura
         if (temps.size >= MAX_POINTS) {
             temps.removeAt(0)
             setpoints.removeAt(0)
             saidas.removeAt(0)
         }
-        temps.add(temp); setpoints.add(Params.setpoint); saidas.add(u)
+        temps.add(s.temperatura)
+        setpoints.add(Params.setpoint)
+        saidas.add(a.dutyReal)
     }
 
-    /** Sobreelevação: quanto a temperatura passa abaixo do setpoint, em % do degrau inicial. */
-    fun overshootPercent(): Double {
-        val degrau = temps.firstOrNull()?.minus(Params.setpoint) ?: return 0.0
-        if (degrau <= 0.0) return 0.0
-        val minT = temps.minOrNull() ?: Params.setpoint
-        return ((Params.setpoint - minT) / degrau * 100.0).coerceAtLeast(0.0)
+    fun reset() {
+        temps.clear()
+        setpoints.clear()
+        saidas.clear()
+        paused = false
     }
 
-    /** Segundos até ficar dentro de ±0,5 °C do setpoint; -1 se ainda não estabilizou. */
-    fun tempoResposta(): Int {
-        val ultimoFora = temps.indexOfLast { abs(it - Params.setpoint) > 0.5 }
-        return if (ultimoFora == temps.size - 1) -1 else ultimoFora + 1
-    }
-
-    fun erroFinal(): Double = (temps.lastOrNull() ?: temp) - Params.setpoint
+    /** Real live control error: e = T - Tset (null if no valid temperature yet). */
+    fun currentError(): Double? = if (tempValida && temps.isNotEmpty()) lastTemp - Params.setpoint else null
 }
 
 /**
- * Simulação do aquecimento por histerese (secção 3.1.1): o relé liga quando T < Tset - h
- * e desliga quando T >= Tset; entre os dois valores mantém o estado.
+ * Live telemetry history buffer for the Hysteresis screen.
+ * Tracks real BME280 temperature and real GPIO17 heater relay transitions from `servidor.py`.
  */
-object HistSim {
-    const val MAX_POINTS = 300
-    private const val T_AMB = 18.0
-    private const val GANHO = 14.0   // com o relé ligado a temperatura tende para T_AMB + GANHO
-    private const val TAU = 40.0
-    private const val T_INICIAL = 22.0
+object LiveHistTracker {
+    const val MAX_POINTS = 120
 
-    var running = true
-    var temp = T_INICIAL
-    var rele = false
+    var paused = false
+    var online = false
+    var histereseAtiva = false
+    var tempValida = false
+    var releReal = false
     var comutacoes = 0
-    private var ligado = 0
+    private var lastReleRecorded: Boolean? = null
+    private var samplesOn = 0
 
     val temps = ArrayList<Double>()
     val setpoints = ArrayList<Double>()
     val limites = ArrayList<Double>()
     val reles = ArrayList<Boolean>()
 
-    init {
-        reset()
-    }
+    fun record(s: Sensores, a: Atuadores) {
+        online = s.online && a.online
+        histereseAtiva = a.histerese
+        tempValida = s.temperaturaValida
+        releReal = a.aquecedorReal
 
-    fun reset() {
-        temp = T_INICIAL; rele = false; comutacoes = 0; ligado = 0
-        temps.clear(); setpoints.clear(); limites.clear(); reles.clear()
-        temps.add(temp); setpoints.add(Params.setpoint); limites.add(Params.setpoint - Params.h); reles.add(false)
-        running = true
-    }
+        if (lastReleRecorded != null && lastReleRecorded != a.aquecedorReal) {
+            comutacoes++
+        }
+        lastReleRecorded = a.aquecedorReal
+        if (a.aquecedorReal) samplesOn++
 
-    fun step() {
-        val baixo = Params.setpoint - Params.h
-        if (!rele && temp < baixo) { rele = true; comutacoes++ }
-        else if (rele && temp >= Params.setpoint) { rele = false; comutacoes++ }
-        temp += ((T_AMB - temp) + (if (rele) GANHO else 0.0)) / TAU
-        if (rele) ligado++
+        if (!s.temperaturaValida) return
         if (temps.size >= MAX_POINTS) {
             temps.removeAt(0)
             setpoints.removeAt(0)
             limites.removeAt(0)
             reles.removeAt(0)
         }
-        temps.add(temp); setpoints.add(Params.setpoint); limites.add(baixo); reles.add(rele)
+        temps.add(s.temperatura)
+        setpoints.add(Params.setpoint)
+        limites.add(Params.setpoint - Params.h)
+        reles.add(a.aquecedorReal)
     }
 
-    fun tempoLigadoPercent(): Double = ligado * 100.0 / max(1, temps.size - 1)
+    fun reset() {
+        temps.clear()
+        setpoints.clear()
+        limites.clear()
+        reles.clear()
+        comutacoes = 0
+        samplesOn = 0
+        lastReleRecorded = null
+        paused = false
+    }
 
-    /** Amplitude da oscilação nas últimas 120 amostras. */
+    fun tempoLigadoPercent(): Double {
+        if (reles.isEmpty()) return 0.0
+        val onCount = reles.count { it }
+        return onCount * 100.0 / max(1, reles.size)
+    }
+
+    /** Real peak-to-peak temperature amplitude observed in the live window. */
     fun amplitude(): Double {
-        val n = temps.size
-        val w = temps.subList(max(0, n - 120), n)
-        return (w.maxOrNull() ?: 0.0) - (w.minOrNull() ?: 0.0)
+        if (temps.size < 2) return 0.0
+        return (temps.maxOrNull() ?: 0.0) - (temps.minOrNull() ?: 0.0)
     }
 }
 
 /**
- * Simulação da ventoinha manual por PWM (malha aberta):
- * Modela a resposta térmica dinâmica da estufa e a velocidade de rotação (RPM)
- * em função do Duty Cycle selecionado (0 a 100%).
+ * Live telemetry history buffer for the PWM Fan screen.
+ * Tracks real tachometer RPM, real PWM duty cycle, real BME280 temperature, and observed thermal rate (°C/min).
  */
-object PwmSim {
-    const val MAX_POINTS = 300
-    private const val T_EQ = 35.0      // temperatura de equilíbrio sem ventilação (estufa ao sol)
-    private const val K_VENT = 0.15    // arrefecimento (°C por % duty)
-    private const val TAU = 40.0       // inércia térmica da estufa
-    private const val T_INICIAL = 32.0
+object LivePwmTracker {
+    const val MAX_POINTS = 120
 
-    var running = true
-    var temp = T_INICIAL
-    var duty = 45.0
-    val rpm get() = if (duty > 0.0) (600 + duty * 38).toInt() else 0
+    var paused = false
+    var online = false
+    var pidAtivo = false
+    var tempValida = false
+    var lastTemp = 0.0
+    var lastDuty = 0.0
+    var lastRpm = 0
 
     val temps = ArrayList<Double>()
     val saidas = ArrayList<Double>()
-    val alvos = ArrayList<Double>()
+    val setpoints = ArrayList<Double>()
+    private val timestampsMs = ArrayList<Long>()
 
-    init {
-        reset()
-    }
+    fun record(s: Sensores, a: Atuadores) {
+        online = s.online && a.online
+        pidAtivo = a.pid
+        tempValida = s.temperaturaValida
+        lastDuty = a.dutyReal
+        lastRpm = a.rpm
 
-    fun reset() {
-        temp = T_INICIAL
-        temps.clear(); saidas.clear(); alvos.clear()
-        temps.add(temp); saidas.add(duty); alvos.add(targetTemp())
-        running = true
-    }
-
-    fun setDuty(d: Double) {
-        duty = d.coerceIn(0.0, 100.0)
-    }
-
-    /** Temperatura para a qual a estufa converge com o duty cycle atual. */
-    fun targetTemp(): Double = (T_EQ - K_VENT * duty).coerceAtLeast(18.0)
-
-    fun tempEstabilizada(): Double = targetTemp()
-
-    /** Avança Ts = 1 s de tempo simulado da ventoinha. */
-    fun step() {
-        val target = targetTemp()
-        temp += ((T_EQ - temp) - K_VENT * duty) / TAU
+        if (!s.temperaturaValida) return
+        lastTemp = s.temperatura
         if (temps.size >= MAX_POINTS) {
             temps.removeAt(0)
             saidas.removeAt(0)
-            alvos.removeAt(0)
+            setpoints.removeAt(0)
+            timestampsMs.removeAt(0)
         }
-        temps.add(temp)
-        saidas.add(duty)
-        alvos.add(target)
+        temps.add(s.temperatura)
+        saidas.add(a.dutyReal)
+        setpoints.add(Params.setpoint)
+        timestampsMs.add(System.currentTimeMillis())
     }
 
-    /** Taxa de variação térmica em °C/minuto. */
+    fun reset() {
+        temps.clear()
+        saidas.clear()
+        setpoints.clear()
+        timestampsMs.clear()
+        paused = false
+    }
+
+    /** Observed temperature rate of change (°C/min) across the recent live readings. */
     fun taxaVariacao(): Double {
-        val delta = ((T_EQ - temp) - K_VENT * duty) / TAU
-        return delta * 60.0
+        if (temps.size < 2) return 0.0
+        val lookback = max(0, temps.size - 10)
+        val dtSec = (timestampsMs.last() - timestampsMs[lookback]) / 1000.0
+        if (dtSec < 1.0) return 0.0
+        return (temps.last() - temps[lookback]) / dtSec * 60.0
     }
 }
