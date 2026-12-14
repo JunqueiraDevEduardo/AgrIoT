@@ -176,7 +176,13 @@ class RemoteRepository(base: String) : Repository {
 
     override fun pid(): PidParams {
         val j = JSONObject(call("GET", "/api/pid"))
-        return PidParams(j.getDouble("setpoint"), j.getDouble("kp"), j.getDouble("ki"), j.getDouble("kd"))
+        return PidParams(
+            j.getDouble("setpoint"),
+            j.getDouble("kp"),
+            j.getDouble("ki"),
+            j.getDouble("kd"),
+            j.optDouble("n", 10.0)
+        )
     }
 
     override fun setPid(p: PidParams) {
@@ -187,6 +193,7 @@ class RemoteRepository(base: String) : Repository {
                 .put("kp", p.kp.coerceIn(0.0, 1000.0))
                 .put("ki", p.ki.coerceIn(0.0, 1000.0))
                 .put("kd", p.kd.coerceIn(0.0, 1000.0))
+                .put("n", p.n.coerceIn(1.0, 50.0))
         )
     }
 
@@ -268,7 +275,13 @@ class RemoteRepository(base: String) : Repository {
             aquecedor = j.getBoolean("aquecedor"),
             pidAtivo = j.getBoolean("pid"),
             histereseAtiva = j.optBoolean("histerese", false),
-            pidParams = PidParams(j.getDouble("pid_setpoint"), j.getDouble("pid_kp"), j.getDouble("pid_ki"), j.getDouble("pid_kd")),
+            pidParams = PidParams(
+                j.getDouble("pid_setpoint"),
+                j.getDouble("pid_kp"),
+                j.getDouble("pid_ki"),
+                j.getDouble("pid_kd"),
+                j.optDouble("pid_n", 10.0)
+            ),
             histParams = HistParams(j.getDouble("hist_setpoint"), j.getDouble("hist_h")),
             utilizadores = uList,
             alertas = alertas,

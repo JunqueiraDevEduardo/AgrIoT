@@ -10,7 +10,7 @@
 #   utilizadores -> # users of the app (admin and clients)
 #   leituras     -> # readings from sensors (temperature, humidity, pressure, fan duty and rpm, heater and light)
 #   atuadores    -> # what the app requested: light, pid, hysteresis, fan and heater manually
-#   parametros   -> # setpoint, h, kp, ki, kd, duty  manual fan
+#   parametros   -> # setpoint, h, kp, ki, kd, n (PID derivative filter), duty manual fan
 #   eventos      -> # registered events - logs (INFO, WARNING, ERROR) from AgrIoT and server
 #
 #Every function opens abd closes its own SQLite connection so concurrent Flask request threads don't share a single connection object.
@@ -45,7 +45,7 @@ UTILIZADORES_INICIAIS = [
 # Seed defaults for initial actuators and parameters (only if the tables are empty)
 ATUADORES_INICIAIS = {"luz": 0, "ventoinha": 0, "aquecedor": 0, "pid": 0, "histerese": 0}#all 5 actuator flags start at 0 (OFF)
 
-PARAMETROS_INICIAIS = {"setpoint": 25.0, "h": 1.0, "kp": 10.0, "ki": 0.1, "kd": 0.0, "duty_manual": 0.0}#default control settings
+PARAMETROS_INICIAIS = {"setpoint": 25.0, "h": 1.0, "kp": 10.0, "ki": 0.1, "kd": 0.0, "n": 10.0, "duty_manual": 0.0}#default control settings (n = SICOC derivative low-pass filter N)
 
 #------------------------------------------------------------ CONNECTION HELPER & SCHEMA INITIALIZATION
 

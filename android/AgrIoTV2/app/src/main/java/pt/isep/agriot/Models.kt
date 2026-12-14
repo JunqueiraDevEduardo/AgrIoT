@@ -33,7 +33,7 @@ data class Atuadores(
     val dutyReal: Double = duty
 )
 
-data class PidParams(val setpoint: Double, val kp: Double, val ki: Double, val kd: Double)
+data class PidParams(val setpoint: Double, val kp: Double, val ki: Double, val kd: Double, val n: Double = 10.0)
 
 data class HistParams(val setpoint: Double, val h: Double)
 
@@ -113,10 +113,15 @@ data class RelatorioEstufa(
             sb.appendLine("--------------------------------------------------")
             sb.appendLine("3. AUTOMATIC CONTROL LOOPS")
             sb.appendLine("--------------------------------------------------")
-            sb.appendLine("• PID Control (Fan): ${if (pidAtivo) "ACTIVE" else "INACTIVE"}")
-            sb.appendLine("  - Setpoint: ${fmt(pidParams.setpoint)} °C")
-            sb.appendLine("  - Gains: Kp=${fmt(pidParams.kp)}, Ki=${fmt(pidParams.ki, 2)}, Kd=${fmt(pidParams.kd)}")
-            sb.appendLine("  - Control Logic: T > Setpoint (progressive cooling)")
+            val dPid = SicocPidMath.compute(pidParams.kp, pidParams.ki, pidParams.kd, pidParams.n)
+            val tiTxt = dPid.ti?.let { "${fmt(it, 1)} s" } ?: "∞"
+            val tdTxt = dPid.td?.let { "${fmt(it, 2)} s" } ?: "0.00 s"
+            val ttTxt = dPid.tt?.let { "${fmt(it, 1)} s" } ?: "--"
+            sb.appendLine("• PID Control (Fan — SICOC Practical Discrete PID): ${if (pidAtivo) "ACTIVE" else "INACTIVE"}")
+            sb.appendLine("  - Setpoint: ${fmt(pidParams.setpoint)} °C  |  Sampling Ts=${fmt(dPid.ts, 1)} s")
+            sb.appendLine("  - Gains: Kp=${fmt(pidParams.kp)}, Ki=${fmt(pidParams.ki, 2)}, Kd=${fmt(pidParams.kd)}, Filter N=${fmt(pidParams.n, 0)}")
+            sb.appendLine("  - Equivalent Time Constants: Ti=$tiTxt, Td=$tdTxt, Anti-Windup Tt=$ttTxt")
+            sb.appendLine("  - Discrete Law: e(k)=T(k)-Tset; P=Kp·e; D(k)=${fmt(dPid.ad, 3)}·D(k-1)+${fmt(dPid.bd, 2)}·ΔT; u=sat[0,100](P+I+D); I(k+1)=I+Ki·Ts·e+(Ts/Tt)·(u-v)")
             sb.appendLine("• Hysteresis Control (Heater): ${if (histereseAtiva) "ACTIVE" else "INACTIVE"}")
             sb.appendLine("  - Setpoint: ${fmt(histParams.setpoint)} °C | Deadband h: ${fmt(histParams.h)} °C")
             sb.appendLine("  - Switching Range: ON if T < ${fmt(histParams.setpoint - histParams.h)} °C, OFF if T >= ${fmt(histParams.setpoint)} °C")
@@ -185,10 +190,15 @@ data class RelatorioEstufa(
             sb.appendLine("--------------------------------------------------")
             sb.appendLine("3. MALHAS DE CONTROLO AUTOMÁTICO")
             sb.appendLine("--------------------------------------------------")
-            sb.appendLine("• Controlo PID (Ventoinha): ${if (pidAtivo) "ATIVO" else "INATIVO"}")
-            sb.appendLine("  - Setpoint: ${fmt(pidParams.setpoint)} °C")
-            sb.appendLine("  - Ganhos: Kp=${fmt(pidParams.kp)}, Ki=${fmt(pidParams.ki, 2)}, Kd=${fmt(pidParams.kd)}")
-            sb.appendLine("  - Condição de Atuação: T > Setpoint (arrefecimento progressivo)")
+            val dPid = SicocPidMath.compute(pidParams.kp, pidParams.ki, pidParams.kd, pidParams.n)
+            val tiTxt = dPid.ti?.let { "${fmt(it, 1)} s" } ?: "∞"
+            val tdTxt = dPid.td?.let { "${fmt(it, 2)} s" } ?: "0.00 s"
+            val ttTxt = dPid.tt?.let { "${fmt(it, 1)} s" } ?: "--"
+            sb.appendLine("• Controlo PID (Ventoinha — PID Discreto Prático SICOC): ${if (pidAtivo) "ATIVO" else "INATIVO"}")
+            sb.appendLine("  - Setpoint: ${fmt(pidParams.setpoint)} °C  |  Amostragem Ts=${fmt(dPid.ts, 1)} s")
+            sb.appendLine("  - Ganhos: Kp=${fmt(pidParams.kp)}, Ki=${fmt(pidParams.ki, 2)}, Kd=${fmt(pidParams.kd)}, Filtro N=${fmt(pidParams.n, 0)}")
+            sb.appendLine("  - Constantes de Tempo: Ti=$tiTxt, Td=$tdTxt, Anti-Windup Tt=$ttTxt")
+            sb.appendLine("  - Lei Discreta: e(k)=T(k)-Tset; P=Kp·e; D(k)=${fmt(dPid.ad, 3)}·D(k-1)+${fmt(dPid.bd, 2)}·ΔT; u=sat[0,100](P+I+D); I(k+1)=I+Ki·Ts·e+(Ts/Tt)·(u-v)")
             sb.appendLine("• Controlo por Histerese (Aquecedor): ${if (histereseAtiva) "ATIVO" else "INATIVO"}")
             sb.appendLine("  - Setpoint: ${fmt(histParams.setpoint)} °C | Banda h: ${fmt(histParams.h)} °C")
             sb.appendLine("  - Intervalo de Comutação: Liga se T < ${fmt(histParams.setpoint - histParams.h)} °C, Desliga se T >= ${fmt(histParams.setpoint)} °C")

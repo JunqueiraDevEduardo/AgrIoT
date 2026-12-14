@@ -121,7 +121,10 @@
     <string name="pid_status_on">PID Active</string>
     <string name="pid_status_off">PID Inactive</string>
     <string name="pid_save_error">Error saving PID parameters</string>
-    <string name="pid_note">Error e = T − Tset. The fan only acts when T &gt; Tset (cooling only). Setpoint is shared with hysteresis.</string>
+    <string name="pid_param_n">Filter N</string>
+    <string name="pid_sicoc_title">SICOC Practical Discrete PID Model</string>
+    <string name="pid_sicoc_summary">Ts=%1$s s | Ti=%2$s | Td=%3$s | Tt=%4$s\nD-Filter: ad=%5$s, bd=%6$s\nVelocity: C1=%7$s, C2=%8$s, C3=%9$s</string>
+    <string name="pid_note">SICOC Practical Discrete PID (cooling error e(k) = T(k) − Tset): P = Kp·e, filtered derivative on measurement D(k) = ad·D(k−1) + bd·ΔT (backward diff, zero derivative kick), saturation u = sat[0,100](P+I+D), and dynamic back-calculation anti-windup I(k+1) = I(k) + Ki·Ts·e + (Ts/Tt)·(u−v). Setpoint is shared with hysteresis.</string>
 
     <!-- Hysteresis -->
     <string name="hist_header">Hysteresis Control</string>

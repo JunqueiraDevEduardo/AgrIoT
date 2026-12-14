@@ -121,7 +121,10 @@
     <string name="pid_status_on">PID Ativo</string>
     <string name="pid_status_off">PID Inativo</string>
     <string name="pid_save_error">Erro ao guardar PID</string>
-    <string name="pid_note">Erro e = T − Tset. A ventoinha só atua quando T &gt; Tset (só consegue arrefecer). O setpoint é partilhado com a histerese.</string>
+    <string name="pid_param_n">Filtro N</string>
+    <string name="pid_sicoc_title">Modelo PID Discreto Prático (SICOC)</string>
+    <string name="pid_sicoc_summary">Ts=%1$s s | Ti=%2$s | Td=%3$s | Tt=%4$s\nFiltro D: ad=%5$s, bd=%6$s\nVelocidade: C1=%7$s, C2=%8$s, C3=%9$s</string>
+    <string name="pid_note">PID Discreto Prático SICOC (erro de arrefecimento e(k) = T(k) − Tset): P = Kp·e, derivada filtrada sobre a medição D(k) = ad·D(k−1) + bd·ΔT (diferenças atrasadas, sem pico derivativo), saturação u = sat[0,100](P+I+D) e anti-windup dinâmico I(k+1) = I(k) + Ki·Ts·e + (Ts/Tt)·(u−v). O setpoint é partilhado com a histerese.</string>
 
     <!-- Histerese -->
     <string name="hist_header">Dados Histerese</string>

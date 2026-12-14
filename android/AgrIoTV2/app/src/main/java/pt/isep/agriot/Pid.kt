@@ -7,11 +7,80 @@ import kotlin.math.max
  * Defaults match `PARAMETROS_INICIAIS` in `raspberry/basedados.py`.
  */
 object Params {
+    const val TS = 2.0  // Control loop sampling period (s), matching raspberry/agriot.py
     var setpoint = 25.0
     var h = 1.0
     var kp = 10.0
     var ki = 0.1
     var kd = 0.0
+    var n = 10.0  // SICOC derivative low-pass filter coefficient N (Cap. 1 slides 68-70)
+}
+
+/**
+ * Analytical SICOC discrete-time PID parameter derivations (read-only formulas, zero simulation).
+ * Matches Prof. Ramiro S. Barbosa's SICOC lecture notes (ISEP):
+ * - Cap. 1 slides 55-57: Standard <-> Parallel equivalence (Ti = Kp / Ki, Td = Kd / Kp)
+ * - Cap. 1 slides 60-65 & cap1_ex8.m: Backward-difference velocity coefficients (C1, C2, C3)
+ * - Cap. 1 slides 66-70 (Exemplo 4): Practical PID with filtered derivative (ad, bd) and
+ *   dynamic back-calculation anti-windup (Tt = max(Ts, Ti))
+ * - Cap. 5 Parte 3 slides 8-18: Tustin integral + backward-difference derivative D(z) = Kc*(z^2 + a1*z + a2) / (z*(z-1))
+ */
+object SicocPidMath {
+    data class Derived(
+        val ts: Double,
+        val ti: Double?,
+        val td: Double?,
+        val tt: Double?,
+        val ad: Double,
+        val bd: Double,
+        val c1: Double,
+        val c2: Double,
+        val c3: Double,
+        val kc: Double,
+        val a1: Double,
+        val a2: Double
+    )
+
+    fun compute(kp: Double, ki: Double, kd: Double, n: Double = 10.0, ts: Double = Params.TS): Derived {
+        val kP = max(0.0, kp)
+        val kI = max(0.0, ki)
+        val kD = max(0.0, kd)
+        val nFilt = max(1.0, n)
+        val dt = max(0.1, ts)
+
+        // Standard time constants (SICOC Cap. 1 slide 55)
+        val ti = if (kP > 0.0 && kI > 0.0) kP / kI else null
+        val td = if (kP > 0.0 && kD > 0.0) kD / kP else null
+
+        // Back-calculation anti-windup tracking time constant Tt (SICOC Cap. 1 slides 68-70)
+        val tt = when {
+            kI <= 0.0 -> null
+            kP > 0.0 -> max(dt, kP / kI)
+            else -> max(dt, 1.0 / kI)
+        }
+
+        // Filtered derivative backward-difference coefficients: D(k) = ad*D(k-1) + bd*(T(k) - T(k-1))
+        val (ad, bd) = if (kD <= 0.0) {
+            0.0 to 0.0
+        } else {
+            val tdEff = if (kP > 0.0) kD / kP else kD
+            val denom = tdEff + nFilt * dt
+            (tdEff / denom) to ((kD * nFilt) / denom)
+        }
+
+        // Ideal backward-difference velocity coefficients (SICOC Cap. 1 slide 63 & cap1_ex8.m)
+        val c1 = kP + kI * dt + kD / dt
+        val c2 = -(kP + 2.0 * kD / dt)
+        val c3 = kD / dt
+
+        // Parallel Tustin + Backward-Diff transfer function D(z) = Kc*(z^2 + a1*z + a2) / (z*(z-1)) (Cap. 5 Parte 3 slide 18)
+        val numGain = 2.0 * kP * dt + kI * dt * dt + 2.0 * kD
+        val kc = numGain / (2.0 * dt)
+        val a1 = if (numGain > 0.0) (kI * dt * dt - 2.0 * kP * dt - 4.0 * kD) / numGain else 0.0
+        val a2 = if (numGain > 0.0) (2.0 * kD) / numGain else 0.0
+
+        return Derived(dt, ti, td, tt, ad, bd, c1, c2, c3, kc, a1, a2)
+    }
 }
 
 /**

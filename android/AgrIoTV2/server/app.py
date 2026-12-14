@@ -4,11 +4,15 @@ The standalone PC simulator server for the Android AgrIoT app (Flask + SQLite) -
 
 This represents the second layer of the architecture: API REST (JSON) -> authentication/profile -> control module -> database.
 
-Control module (section 3.1 of the report):
+Control module (section 3.1 of the report + SICOC Cap. 1 slides 66-70 Practical Discrete PID):
 
-  - Aquecimento por HISTERESE: relé liga se T < Tset - h; desliga se T >= Tset.
-  - Ventoinha com PID:  e = T - Tset;  u = Kp*e + Ki*Ts*soma(e) + Kd*(e - e_ant)/Ts,  limitado a 0-100 %.
-    A ventoinha só atua quando T > Tset (só consegue arrefecer). Relé e ventoinha nunca atuam em simultâneo.
+  - Heating by HYSTERESIS: relay ON if T < Tset - h; OFF if T >= Tset; thermal cutoff at T >= 45.0 C.
+  - Cooling Fan by SICOC Practical Discrete PID (Ts = 2.0 s, e(k) = T(k) - Tset):
+      P(k) = Kp * e(k)
+      D(k) = [Td / (Td + N*Ts)] * D(k-1) + [Kd*N / (Td + N*Ts)] * (T(k) - T(k-1))   (Backward Diff, derivative on T)
+      v(k) = P(k) + I(k) + D(k),    u(k) = sat_[0, 100](v(k))
+      I(k+1) = clamp_[0, 100]( I(k) + Ki*Ts*e(k) + (Ts / Tt) * (u(k) - v(k)) )      (Forward Euler + Back-Calculation Tt)
+    Relay and fan never operate simultaneously.
 
 Executar:  pip install -r requirements.txt && python app.py      (escuta em 0.0.0.0:5000, usar o IP Tailscale)
 Initial credentials: AGRIOT-SYSADMIN (Estufa #1, Estufa #2) | PEDRO_PINTO (Estufa #1) | EDUARDO_JUNQUEIRA (Estufa #2)
@@ -25,14 +29,23 @@ from flask import Flask, g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 DB = "agriot.db"
-TS = 5.0  # período do ciclo de controlo (s). No sistema real o relatório sugere, por exemplo, 60 s.
+TS = 2.0  # control loop sampling period (s), aligned with raspberry/agriot.py (omega_s >> 30 * omega_BW).
+TEMP_SEGURANCA = 45.0  # hard thermal safety cutoff for heater relay (deg C).
+LIMITES = {
+    "setpoint": (5.0, 45.0),
+    "h": (0.1, 10.0),
+    "kp": (0.0, 1000.0),
+    "ki": (0.0, 1000.0),
+    "kd": (0.0, 1000.0),
+    "n": (1.0, 50.0),
+}
 app = Flask(__name__)
 tokens = {}
 lock = threading.Lock()
 
 # ------------------------------------------------------------ estado partilhado
 estado = {"luz": False, "ventoinha": False, "aquecedor": False, "pid": False, "histerese": False}
-params = {"setpoint": 28.0, "h": 2.0, "kp": 12.0, "ki": 0.4, "kd": 2.0}
+params = {"setpoint": 25.0, "h": 1.0, "kp": 10.0, "ki": 0.1, "kd": 0.0, "n": 10.0}
 ultima = {"temperatura": 24.0, "humidade_ar": 60.0, "humidade_solo": 40.0, "pressao": 1013.0}
 vent = {"duty": 0.0, "rpm": 0}
 
@@ -253,7 +266,7 @@ def set_pwm():
 @requer()
 def get_pid():
     with lock:
-        return jsonify(**{k: params[k] for k in ("setpoint", "kp", "ki", "kd")})
+        return jsonify(**{k: params[k] for k in ("setpoint", "kp", "ki", "kd", "n")})
 
 
 @app.put("/api/pid")
@@ -261,9 +274,10 @@ def get_pid():
 def set_pid():
     d = request.get_json(force=True)
     with lock:
-        for k in ("setpoint", "kp", "ki", "kd"):
+        for k in ("setpoint", "kp", "ki", "kd", "n"):
             if k in d:
-                params[k] = float(d[k])
+                lo, hi = LIMITES[k]
+                params[k] = max(lo, min(hi, float(d[k])))
     guardar_parametros()
     return get_pid()
 
@@ -395,6 +409,7 @@ def get_relatorio(estufa):
         pid_kp=cur_params["kp"],
         pid_ki=cur_params["ki"],
         pid_kd=cur_params["kd"],
+        pid_n=cur_params["n"],
         hist_setpoint=cur_params["setpoint"],
         hist_h=cur_params["h"],
         utilizadores=utilizadores,
@@ -405,11 +420,11 @@ def get_relatorio(estufa):
 
 # ------------------------------------------------------------ ciclo de controlo
 def controlo():
-    """Estado seguro no arranque; depois, em cada ciclo Ts: ler, controlar e (a cada 60 s) registar."""
+    """Safe state on boot; then every Ts=2.0 s cycle: read, apply hysteresis/SICOC Practical PID, and log every 60 s."""
     c = sqlite3.connect(DB)
     hw.atuar_rele(False)
     hw.atuar_ventoinha(0.0)
-    soma, ant, primeiro, ultimo_log = 0.0, 0.0, True, 0.0
+    integral_pid, derivada_pid, temp_ant, pid_antes, ultimo_log = 0.0, 0.0, None, False, 0.0
     while True:
         r = hw.ler()
         with lock:
@@ -417,6 +432,7 @@ def controlo():
             p = dict(params)
             pid_on, hist_on = estado["pid"], estado["histerese"]
             rele = estado["aquecedor"]
+            duty_atual = vent["duty"]
         T = r["temperatura"]
         if time.time() - ultimo_log >= 60:
             c.execute("INSERT INTO leituras VALUES (?,?,?,?,?)",
@@ -424,35 +440,58 @@ def controlo():
             c.commit()
             ultimo_log = time.time()
 
-        if hist_on:  # histerese: liga em T < Tset - h; desliga em T >= Tset; no meio mantém
+        if hist_on:  # hysteresis: ON when T < Tset - h; OFF when T >= Tset; hold inside deadband
             if not rele and T < p["setpoint"] - p["h"]:
                 rele = True
             elif rele and T >= p["setpoint"]:
                 rele = False
+            if T >= TEMP_SEGURANCA:
+                rele = False
             hw.atuar_rele(rele)
+        elif T >= TEMP_SEGURANCA and rele:
+            rele = False
+            hw.atuar_rele(False)
 
-        if pid_on:  # PID: e = T - Tset; só atua se T > Tset
+        if pid_on:  # SICOC Practical Discrete PID (Cap. 1 slides 66-70): filtered D on T + back-calculation anti-windup
+            if not pid_antes:
+                integral_pid = max(0.0, min(100.0, duty_atual))  # bumpless transfer
+                derivada_pid = 0.0
+                temp_ant = None
+            kp = max(0.0, p["kp"])
+            ki = max(0.0, p["ki"])
+            kd = max(0.0, p["kd"])
+            n_filtro = max(1.0, p.get("n", 10.0))
             e = T - p["setpoint"]
-            if e <= 0:
-                u, soma, ant, primeiro = 0.0, 0.0, e, False
+            p_termo = kp * e
+            if temp_ant is None or kd <= 0.0:
+                d_termo = 0.0
             else:
-                d = 0.0 if primeiro else (e - ant) / TS
-                cand = soma + e
-                bruta = p["kp"] * e + p["ki"] * TS * cand + p["kd"] * d
-                if bruta <= 100:
-                    soma = cand
-                u, ant, primeiro = max(0.0, min(100.0, bruta)), e, False
+                td = (kd / kp) if kp > 0.0 else kd
+                denom = td + n_filtro * TS
+                d_termo = (td / denom) * derivada_pid + ((kd * n_filtro) / denom) * (T - temp_ant)
+            i_atual = integral_pid if ki > 0.0 else 0.0
+            v = p_termo + i_atual + d_termo
+            u = max(0.0, min(100.0, v))
+            if ki > 0.0:
+                ti = (kp / ki) if kp > 0.0 else (1.0 / ki)
+                tt = max(TS, ti)
+                integral_pid = max(0.0, min(100.0, i_atual + ki * TS * e + (TS / tt) * (u - v)))
+            else:
+                integral_pid = 0.0
+            derivada_pid = d_termo
+            temp_ant = T
             hw.atuar_ventoinha(u)
             with lock:
                 vent["duty"], vent["rpm"] = u, hw.rpm()
                 estado["ventoinha"] = u > 0
         else:
-            soma, ant, primeiro = 0.0, 0.0, True
+            integral_pid, derivada_pid, temp_ant = 0.0, 0.0, None
+        pid_antes = pid_on
 
-        # relé e ventoinha nunca em simultâneo (garantido pela lógica; a proteção final fica aqui)
+        # Hardware safety interlock: relay and fan must never operate simultaneously
         with lock:
             estado["aquecedor"] = rele
-            if rele and vent["duty"] > 0 and pid_on:
+            if rele and vent["duty"] > 0:
                 rele = False
                 estado["aquecedor"] = False
                 hw.atuar_rele(False)

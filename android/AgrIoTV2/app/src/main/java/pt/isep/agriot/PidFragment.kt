@@ -28,6 +28,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
     private lateinit var mTemp: TextView
     private lateinit var mDuty: TextView
     private lateinit var mErro: TextView
+    private lateinit var tvSicocSummary: TextView
 
     private val tick = object : Runnable {
         override fun run() {
@@ -47,6 +48,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         mTemp = v.findViewById(R.id.mOvershoot)
         mDuty = v.findViewById(R.id.mTempo)
         mErro = v.findViewById(R.id.mErro)
+        tvSicocSummary = v.findViewById(R.id.tvSicocSummary)
 
         btnPausar.setOnClickListener {
             LivePidTracker.paused = !LivePidTracker.paused
@@ -83,6 +85,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
                 Params.kp = it.kp
                 Params.ki = it.ki
                 Params.kd = it.kd
+                Params.n = it.n
                 if (!dragging) bindSliders()
                 refresh()
             }
@@ -104,6 +107,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
                     Params.kp = p.kp
                     Params.ki = p.ki
                     Params.kd = p.kd
+                    Params.n = p.n
                     bindSliders()
                 }
                 LivePidTracker.record(s, a)
@@ -122,6 +126,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         slider(v, R.id.sbKp, R.id.tvKp, Range(0.0, 0.5, 50.0), { Params.kp }, { Params.kp = it }) { fmt(it) }
         slider(v, R.id.sbKi, R.id.tvKi, Range(0.0, 0.05, 5.0), { Params.ki }, { Params.ki = it }) { fmt(it, 2) }
         slider(v, R.id.sbKd, R.id.tvKd, Range(0.0, 1.0, 100.0), { Params.kd }, { Params.kd = it }) { fmt(it) }
+        slider(v, R.id.sbN, R.id.tvN, Range(1.0, 1.0, 30.0), { Params.n }, { Params.n = it }) { fmt(it, 0) }
     }
 
     private fun slider(
@@ -138,7 +143,10 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                 val value = r.min + p * r.step
-                if (fromUser) set(value)
+                if (fromUser) {
+                    set(value)
+                    updateSicocSummary()
+                }
                 tv.text = format(value)
             }
 
@@ -148,7 +156,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
 
             override fun onStopTrackingTouch(s: SeekBar?) {
                 dragging = false
-                val p = PidParams(Params.setpoint, Params.kp, Params.ki, Params.kd)
+                val p = PidParams(Params.setpoint, Params.kp, Params.ki, Params.kd, Params.n)
                 runAsync({ Backend.repo().setPid(p) }) { res ->
                     if (!isAdded || view == null) return@runAsync
                     res.onFailure {
@@ -190,5 +198,26 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
             else -> getString(R.string.pid_status_off)
         }
         btnPausar.text = if (LivePidTracker.paused) getString(R.string.resume) else getString(R.string.pause)
+        updateSicocSummary()
+    }
+
+    private fun updateSicocSummary() {
+        if (!::tvSicocSummary.isInitialized) return
+        val d = SicocPidMath.compute(Params.kp, Params.ki, Params.kd, Params.n)
+        val tiStr = d.ti?.let { "${fmt(it, 1)} s" } ?: "∞"
+        val tdStr = d.td?.let { "${fmt(it, 2)} s" } ?: "0.00 s"
+        val ttStr = d.tt?.let { "${fmt(it, 1)} s" } ?: "--"
+        tvSicocSummary.text = getString(
+            R.string.pid_sicoc_summary,
+            fmt(d.ts, 1),
+            tiStr,
+            tdStr,
+            ttStr,
+            fmt(d.ad, 3),
+            fmt(d.bd, 2),
+            fmt(d.c1, 2),
+            fmt(d.c2, 2),
+            fmt(d.c3, 2)
+        )
     }
 }

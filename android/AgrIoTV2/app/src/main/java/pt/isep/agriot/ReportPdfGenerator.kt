@@ -291,6 +291,10 @@ object ReportPdfGenerator {
                 if (isEn) "2. ACTUATORS & AUTOMATIC CONTROL LOOPS"
                 else "2. ATUADORES E MALHAS DE CONTROLO AUTOMÁTICO"
             )
+            val dPid = SicocPidMath.compute(rel.pidParams.kp, rel.pidParams.ki, rel.pidParams.kd, rel.pidParams.n)
+            val tiStr = dPid.ti?.let { "${fmt(it, 1)} s" } ?: "∞"
+            val tdStr = dPid.td?.let { "${fmt(it, 2)} s" } ?: "0.00 s"
+            val ttStr = dPid.tt?.let { "${fmt(it, 1)} s" } ?: "--"
             drawKeyValueRows(
                 listOf(
                     (if (isEn) "Lighting (LED GPIO16)" else "Iluminação (LED GPIO16)") to
@@ -300,8 +304,12 @@ object ReportPdfGenerator {
                         " (${if (rel.pidAtivo) "PID" else if (rel.ventoinha) "Manual PWM" else "Idle"})",
                     (if (isEn) "Heater (Relay GPIO17)" else "Aquecedor (Relé GPIO17)") to
                         "${if (rel.aquecedor) "ON" else "OFF"} (${if (rel.histereseAtiva) (if (isEn) "Hysteresis" else "Histerese") else if (rel.aquecedor) "Manual" else "Idle"})",
-                    (if (isEn) "PID Loop Parameters" else "Parâmetros da Malha PID") to
-                        "${if (rel.pidAtivo) "ACTIVE" else "INACTIVE"} · Tset=${fmt(rel.pidParams.setpoint)} °C · Kp=${fmt(rel.pidParams.kp)} · Ki=${fmt(rel.pidParams.ki, 2)} · Kd=${fmt(rel.pidParams.kd)}",
+                    (if (isEn) "PID Loop (SICOC Practical)" else "Malha PID (Prático SICOC)") to
+                        "${if (rel.pidAtivo) "ACTIVE" else "INACTIVE"} · Tset=${fmt(rel.pidParams.setpoint)} °C · Ts=${fmt(dPid.ts, 1)} s · " +
+                        "Kp=${fmt(rel.pidParams.kp)} · Ki=${fmt(rel.pidParams.ki, 2)} · Kd=${fmt(rel.pidParams.kd)} · N=${fmt(rel.pidParams.n, 0)}",
+                    (if (isEn) "PID Discrete Formulation" else "Formulação Discreta PID") to
+                        "Ti=$tiStr · Td=$tdStr · Tt=$ttStr (back-calc anti-windup) · D-filter: ad=${fmt(dPid.ad, 3)}, bd=${fmt(dPid.bd, 2)} · " +
+                        "Velocity: C1=${fmt(dPid.c1, 2)}, C2=${fmt(dPid.c2, 2)}, C3=${fmt(dPid.c3, 2)} · sat=[0,100]%",
                     (if (isEn) "Hysteresis Parameters" else "Parâmetros da Histerese") to
                         "${if (rel.histereseAtiva) "ACTIVE" else "INACTIVE"} · Tset=${fmt(rel.histParams.setpoint)} °C · h=${fmt(rel.histParams.h)} °C " +
                         "(ON < ${fmt(rel.histParams.setpoint - rel.histParams.h)} °C, OFF ≥ ${fmt(rel.histParams.setpoint)} °C)",

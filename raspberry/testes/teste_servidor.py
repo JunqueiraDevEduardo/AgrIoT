@@ -114,8 +114,11 @@ r = cliente.put("/api/atuadores/xpto", json={"estado": True}, headers=CLIENTE)  
 verificar("atuador desconhecido -> 404", r.status_code == 404)  # Must return 404 Not Found.
 
 print("5. PID e histerese")  # Section 5: PID and hysteresis parameter updates and range clamping.
-r = cliente.put("/api/pid", json={"setpoint": 26.0, "kp": 12, "ki": 0.5, "kd": 1}, headers=CLIENTE)  # Update all PID parameters.
-verificar("guardar PID", r.json == {"setpoint": 26.0, "kp": 12.0, "ki": 0.5, "kd": 1.0})  # Response must echo saved floats.
+r = cliente.put("/api/pid", json={"setpoint": 26.0, "kp": 12, "ki": 0.5, "kd": 1, "n": 12}, headers=CLIENTE)  # Update all SICOC PID parameters including derivative filter N.
+verificar("guardar PID", r.json == {"setpoint": 26.0, "kp": 12.0, "ki": 0.5, "kd": 1.0, "n": 12.0})  # Response must echo saved floats.
+r = cliente.put("/api/pid", json={"n": 100}, headers=CLIENTE)  # Send above-maximum derivative filter N=100.
+verificar("filtro N=100 é limitado a 50", r.json["n"] == 50.0)  # Must clamp N down to 50.0.
+r = cliente.put("/api/pid", json={"n": 10}, headers=CLIENTE)  # Restore default derivative filter N=10.
 r = cliente.put("/api/histerese", json={"setpoint": 26.0, "h": 0}, headers=CLIENTE)  # Send below-minimum hysteresis h=0.
 verificar("h=0 é limitado a 0.1", r.json["h"] == 0.1)  # Must clamp h up to 0.1.
 r = cliente.put("/api/pid", json={"setpoint": 99}, headers=CLIENTE)  # Send above-maximum setpoint=99.
@@ -140,7 +143,7 @@ print("7. Relatório (campos que a app lê)")  # Section 7: Admin greenhouse rep
 r = cliente.get("/api/relatorio/Estufa%20%231", headers=ADMIN)  # Request report for "Estufa #1".
 j = r.json  # Parse report JSON.
 campos = ["temperatura", "humidade_ar", "humidade_solo", "pressao", "luz", "ventoinha", "aquecedor",
-          "pid", "pid_setpoint", "pid_kp", "pid_ki", "pid_kd", "hist_setpoint", "hist_h"]  # Required fields consumed by Android app.
+          "pid", "pid_setpoint", "pid_kp", "pid_ki", "pid_kd", "pid_n", "hist_setpoint", "hist_h"]  # Required fields consumed by Android app.
 verificar("relatório 200 com todos os campos", r.status_code == 200 and all(c in j for c in campos))  # Verify HTTP 200 and full schema.
 verificar("diagnóstico real do BME280", j["diagnostico"]["Sensor BME280 (I2C 0x76)"] == "Operacional")  # Verify live I2C diagnostics.
 

@@ -52,6 +52,7 @@ LIMITES = {                  # parameter limits in PID, for safety and stability
     "kp": (0.0, 1000.0),#0-1000 for the proportional gain of the PID controller, to avoid too high or too low gain that could cause oscillations or slow response.
     "ki": (0.0, 1000.0),#0-1000 for the integral gain of the PID controller, to avoid too high or too low gain that could cause oscillations or slow response.
     "kd": (0.0, 1000.0),#0-1000 for the derivative gain of the PID controller, to avoid too high or too low gain that could cause oscillations or slow response.
+    "n": (1.0, 50.0),#1-50 for the SICOC derivative low-pass filter coefficient N (typical 8-20, default 10).
 }
 
 #------------------------------------------------------------ FLASK APP INITIALIZATION
@@ -348,9 +349,9 @@ def set_atuador(nome):
 @app.get("/api/pid")
 @requer_login()
 def get_pid():
-    # Returns the parameters used by the PID controller.
+    # Returns the parameters used by the SICOC Practical Discrete PID controller.
     p = basedados.obter_parametros()
-    return jsonify(setpoint=p["setpoint"], kp=p["kp"], ki=p["ki"], kd=p["kd"])
+    return jsonify(setpoint=p["setpoint"], kp=p["kp"], ki=p["ki"], kd=p["kd"], n=p.get("n", 10.0))
 
 
 @app.put("/api/pid")
@@ -358,12 +359,12 @@ def get_pid():
 def set_pid():
     # Updates each recognized field that contains a numeric value.
     d = corpo_json()
-    for k in ("setpoint", "kp", "ki", "kd"):
+    for k in ("setpoint", "kp", "ki", "kd", "n"):
         v = numero(d, k)
         if v is not None:
             basedados.definir_parametro(k, limitar(k, v))
     p = basedados.obter_parametros()
-    registar("INFO", f"{g.user['id']}: PID Tset={p['setpoint']} Kp={p['kp']} Ki={p['ki']} Kd={p['kd']}")
+    registar("INFO", f"{g.user['id']}: PID Tset={p['setpoint']} Kp={p['kp']} Ki={p['ki']} Kd={p['kd']} N={p.get('n', 10.0)}")
     # Reuses the GET response to return the current set of parameters.
     return get_pid()
 
@@ -534,11 +535,12 @@ def relatorio(estufa):
         # Shows whether each automatic control mode is enabled.
         pid=a["pid"],
         histerese=a["histerese"],
-        # PID target temperature and controller gains from the saved parameters.
+        # PID target temperature, controller gains, and derivative filter N from the saved parameters.
         pid_setpoint=p["setpoint"],
         pid_kp=p["kp"],
         pid_ki=p["ki"],
         pid_kd=p["kd"],
+        pid_n=p.get("n", 10.0),
         # Hysteresis target temperature and temperature margin from saved parameters.
         hist_setpoint=p["setpoint"],
         hist_h=p["h"],

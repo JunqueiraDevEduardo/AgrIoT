@@ -48,6 +48,7 @@ FICHEIRO_LOG = os.path.join(PASTA, "agriot.log")#local log file path, in the sam
 TEMP_MIN_VALIDA = -10.0           # minimum valid temperature in Celsius, below this value the relay is turned off. This is a safety measure to prevent the heating system from turning. The minimum valid temperature can be adjusted based on the geographical location and the specific requirements of the greenhouse.
 TEMP_MAX_VALIDA = 60.0 #maximum valid temperature in Celsius, above this temperature the relay is turned off. This also a safety measure and can be adjusted.
 TEMP_SEGURANCA = 45.0             # hard thermal safety cutoff at or above which the header always turns off. This is a primary safety measure before the TEMP_MAX_VALIDA, secure by two layers. This temperature cannot be adjusted, it is a hard limit to prevent the heating system from turning on and causing damage or fire.
+N_FILTRO_DERIVADA = 10.0          # default derivative low-pass filter coefficient N (SICOC Cap. 1 slides 68-70, typical N in [8, 20]).
 AMOSTRAS_SOLO = 5                 # soil senor filtering, takes 5 ADC readings per cycle and rejects if the spread (max - min) exceeds.
 VARIACAO_SOLO_MAX = 0.10          # maximum allowed variation in soil sensor, but is knows that the soil sensor is ery unstable because is a cheap version that can be calibrated.
 CICLOS_REINICIAR_BME = 15         # if the BME280 fails, attempts re-initialization every 15 cycles (30 seconds in total).
@@ -56,15 +57,16 @@ CICLOS_REINICIAR_BME = 15         # if the BME280 fails, attempts re-initializat
 
 #SAFE DEFAULT COMMANDS for the actuators and parameters, in case the server is down or the app is not connected. The default values are set to safe values that will not cause damage or fire. The default values can't be changed by the app.
 atuadores = {"luz": False, "ventoinha": False, "aquecedor": False, "pid": False, "histerese": False}
-parametros = {"setpoint": 25.0, "h": 1.0, "kp": 10.0, "ki": 0.1, "kd": 0.0, "duty_manual": 0.0}
+parametros = {"setpoint": 25.0, "h": 1.0, "kp": 10.0, "ki": 0.1, "kd": 0.0, "n": N_FILTRO_DERIVADA, "duty_manual": 0.0}
 
 #Track the actual state currently applied to hardware (used to avoid redundant GPIO/PWM writes). )
 rele_ligado = False
 duty_atual = 0.0
 
-# Store PID controller memory
-soma_erro = 0.0 # integral sum
-erro_anterior = None #previous error for derivative calculation
+# Store SICOC Practical Discrete PID controller memory (Cap. 1 slides 68-70: integral state I(k), filtered derivative D(k-1), previous temperature y(k-1)).
+integral_pid = 0.0        # Integral action I(k) in PWM % units, updated via Forward Euler + back-calculation anti-windup (Tt).
+derivada_pid = 0.0        # Filtered derivative state D(k-1) in PWM % units, updated via Backward Differences with filter N.
+temp_anterior_pid = None  # Previous temperature measurement y(k-1) for derivative-on-measurement (avoids derivative kick on setpoint steps).
 
 #Health tracking for I2C devices, flask server connection and error messages. This is used to display in the OLED and to log events. 
 dispositivos = {"bme280": False, "ads1115": False, "oled": False}
@@ -150,31 +152,72 @@ def calcular_histerese(t, ligado):
         return False# turn off the relay
     return ligado# maintain the previous state of the relay, tha is On or Off, depends on the previous verification.
 
-#Function to calculate the PID control for the fan. The mathematical description of the PID control is as follows: the error is calculated as the difference between the current temperature and the setpoint. The control output is calculated as a weighted sum of the proportional, integral, and derivative terms of the error. The output is limited to the range of 0% to 100%. The integral term is only accumulated if the output is not saturated, to prevent windup. The derivative term is calculated as the difference between the current error and the previous error, divided by the time step. The PID control only acts if the temperature is above the setpoint, since the fan can only cool down.
+# Function to calculate the SICOC Practical Discrete PID control output for the cooling fan (SICOC Cap. 1 slides 66-70, Exemplo 4).
+# Continuous reference (parallel/standard equivalence: Ki = Kp / Ti, Kd = Kp * Td):
+#   v(t) = P(t) + I(t) + D(t),   u(t) = sat_[0, 100](v(t))
+# Cooling sign convention (fan cools when T > Tset, keeping Kp, Ki, Kd >= 0):
+#   e(k) = T(k) - Tset
+# Discrete implementation (sampling step dt ~ TS = 2.0 s, omega_s >> 30 * omega_BW):
+#   1. Proportional:        P(k) = Kp * e(k)
+#   2. Filtered Derivative (Backward Differences on measurement T(k) to prevent derivative kick on setpoint changes):
+#                           (Td / N) * dD/dt + D = Kd * dT/dt
+#                           D(k) = [Td / (Td + N*dt)] * D(k-1) + [Kd * N / (Td + N*dt)] * (T(k) - T(k-1))
+#   3. Unsaturated output:  v(k) = P(k) + I(k) + D(k)
+#   4. Actuator saturation: u(k) = min(100.0, max(0.0, v(k)))
+#   5. Integral update for k+1 (Forward Euler + Dynamic Back-Calculation Anti-Windup, tracking time Tt = max(dt, Ti)):
+#                           I(k+1) = clamp_[0, 100]( I(k) + Ki * dt * e(k) + (dt / Tt) * (u(k) - v(k)) )
 def calcular_pid(t, dt):
-    # e = T - Tset; u = Kp*e + Ki*soma(e*dt) + Kd*(e - e_ant)/dt; limited to 0-100 %
-    # just for cooling, so if e <= 0 then u = 0 and the integral is reset (anti-windup)
-    global soma_erro, erro_anterior# global variables to store the integral sum and the previous error for the derivative calculation.
-    e = t - parametros["setpoint"]# calculates the error as the difference between the current temperature and the setpoint. If the error is less than or equal to zero, it means that the temperature is below or at the setpoint, so the fan should be off. In this case, the integral sum is reset to zero to prevent windup, and the previous error is updated to the current error. The function returns zero to indicate that the fan should be off.
-    if e <= 0:
-        soma_erro = 0.0
-        erro_anterior = e
-        return 0.0# turn off the fan
-    # calculates the derivative term as the difference between the current error and the previous error, divided by the time step. If the previous error is None (i.e., this is the first time the function is called), the derivative term is set to zero. The integral sum is updated by adding the product of the current error and the time step. The control output is calculated as a weighted sum of the proportional, integral, and derivative terms, using the Kp, Ki, and Kd parameters. The output is limited to the range of 0% to 100%. If the output is within this range, the integral sum is updated to prevent windup. The previous error is updated to the current error, and the function returns the control output.
-    derivada = 0.0 if erro_anterior is None else (e - erro_anterior) / dt#mathematical description of the derivative term, which is the rate of change of the error. If this is the first time the function is called, the derivative term is set to zero to avoid division by zero.
-    
-    nova_soma = soma_erro + e * dt#mathematical description of the integral term, which is the accumulated error over time. The integral term is updated by adding the product of the current error and the time step to the previous integral sum.
-    u = parametros["kp"] * e + parametros["ki"] * nova_soma + parametros["kd"] * derivada#mathematical description of the control output, which is a weighted sum of the proportional, integral, and derivative terms. The Kp, Ki, and Kd parameters are used to adjust the relative importance of each term in the control output.
-    if 0.0 < u < 100.0:# if the control output is within the range of 0% to 100%, the integral sum is updated to prevent windup. If the control output is outside this range, the integral sum is not updated, which prevents the integral term from accumulating and causing overshoot or instability in the control system.
-        soma_erro = nova_soma      # anti-windup: only integrate if not saturated
-    erro_anterior = e
-    return max(0.0, min(100.0, u))# limit the control output to the range of 0% to 100% to ensure that the fan speed is within a valid range. The max() and min() functions are used to clamp the output to this range.
+    global integral_pid, derivada_pid, temp_anterior_pid
+    kp = max(0.0, float(parametros["kp"]))
+    ki = max(0.0, float(parametros["ki"]))
+    kd = max(0.0, float(parametros["kd"]))
+    n_filtro = max(1.0, float(parametros.get("n", N_FILTRO_DERIVADA)))
+    dt = max(0.1, float(dt))
 
-#Function to reset the PID controller memory. This function is called when the PID control is disabled or when the setpoint is changed, to ensure that the integral and derivative terms are reset to zero. This prevents the controller from using outdated information and causing overshoot or instability in the control system.
-def reiniciar_pid():
-    global soma_erro, erro_anterior#calls again the global variables to store the integral sum and the previous error for the derivative calculation.
-    soma_erro = 0.0
-    erro_anterior = None
+    # Cooling error: positive when air temperature exceeds setpoint (T > Tset).
+    e = t - parametros["setpoint"]
+
+    # 1. Proportional term P(k) = Kp * e(k).
+    p_termo = kp * e
+
+    # 2. Filtered derivative term D(k) via Backward Differences on measurement T(k) (SICOC Cap. 1 slides 68-70).
+    if temp_anterior_pid is None or kd <= 0.0:
+        d_termo = 0.0
+    else:
+        td = (kd / kp) if kp > 0.0 else kd
+        denom = td + n_filtro * dt
+        a_d = td / denom
+        b_d = (kd * n_filtro) / denom
+        d_termo = a_d * derivada_pid + b_d * (t - temp_anterior_pid)
+
+    # 3. Unsaturated control signal v(k) = P(k) + I(k) + D(k) (latency-minimized: uses pre-updated I(k)).
+    i_atual = integral_pid if ki > 0.0 else 0.0
+    v = p_termo + i_atual + d_termo
+
+    # 4. Actuator saturation u(k) = sat_[0, 100](v(k)) (SICOC Cap. 1 slide 66).
+    u = max(0.0, min(100.0, v))
+
+    # 5. Update states for next sample k+1: Forward Euler integral + back-calculation anti-windup (SICOC slides 68-70).
+    if ki > 0.0:
+        ti = (kp / ki) if kp > 0.0 else (1.0 / ki)
+        tt = max(dt, ti)  # Tracking time constant Tt >= dt guarantees numerical stability and exact Iss = u at saturation.
+        integral_pid = i_atual + ki * dt * e + (dt / tt) * (u - v)
+        integral_pid = max(0.0, min(100.0, integral_pid))
+    else:
+        integral_pid = 0.0
+
+    derivada_pid = d_termo
+    temp_anterior_pid = t
+    return u
+
+
+# Function to reset the PID controller memory with optional bumpless transfer (SICOC Cap. 1 slide 67).
+# Called when PID is disabled, when sensor reading fails (t is None), or when transitioning from manual to automatic mode.
+def reiniciar_pid(u_inicial=0.0):
+    global integral_pid, derivada_pid, temp_anterior_pid
+    integral_pid = max(0.0, min(100.0, float(u_inicial)))
+    derivada_pid = 0.0
+    temp_anterior_pid = None
 
 #Function to raises a KeyboardInterrupt when the program receives a SIGTERM signal from the systemd service manager. This allows the program to handle the termination signal gracefully and perform any necessary cleanup before exiting. The function takes two optional arguments, sinal and frame, which are not used in this implementation.
 def terminar(sinal=None, frame=None):
@@ -295,9 +338,9 @@ try:
             pid_antes = atuadores["pid"]
             atuadores.update(resposta["atuadores"])
             parametros.update(resposta["parametros"])
-            # Reset PID memory when it is enabled for a new control period.
+            # Bumpless transfer when PID transitions from OFF to ON (SICOC Cap. 1 slide 67).
             if atuadores["pid"] and not pid_antes:
-                reiniciar_pid()
+                reiniciar_pid(duty_atual)
         elif servidor_ok:
             # If communication fails after a successful request, keep the last configuration.
             servidor_ok = False
@@ -317,7 +360,11 @@ try:
 
         # 4. Calculate the fan duty cycle for PWM control.
         if atuadores["pid"]:
-            novo_duty = calcular_pid(t, dt) if t is not None else 0.0
+            if t is not None:
+                novo_duty = calcular_pid(t, dt)
+            else:
+                reiniciar_pid()  # Clear PID memory on invalid temperature reading so recovery is clean.
+                novo_duty = 0.0
         else:
             reiniciar_pid()
             novo_duty = parametros["duty_manual"] if atuadores["ventoinha"] else 0.0
