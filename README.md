@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/agriot_hero_banner.svg" alt="AgrIoT — Smart Greenhouse Monitoring & Control System" width="100%"/>
+  <img src="docs/images/agriot_hero_banner.png" alt="AgrIoT — Smart Greenhouse Monitoring & Control System" width="100%"/>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 
 Academic engineering project developed for **LAMEC (Laboratório de Mecatrónica)** within the **MSc in Electrical and Computer Engineering — Automation and Systems Specialization (MEEC)** at **DEE / ISEP (Instituto Superior de Engenharia do Porto)**.
 
-**AgrIoT** (*Estudo e Implementação de uma Estufa Inteligente de Pequena Dimensão*) is an end-to-end IoT smart greenhouse that automatically monitors and regulates plant growing conditions from anywhere in the world. A **Raspberry Pi 3 Model B+** reads air temperature, air humidity, atmospheric pressure, and soil moisture every **2 seconds**, controls a **30 W 3.3 Ω ceramic heater** (operating at 5 V / 7.62 W), a **5 V 4-pin Sunon PWM cooling fan** (25 kHz), and **LED lighting**, and connects securely over **Tailscale VPN** to a bilingual (**English / Portuguese**) **Kotlin Android app**.
+**AgrIoT** (*Estudo e Implementação de uma Estufa Inteligente de Pequena Dimensão*) is an end-to-end IoT smart greenhouse that automatically monitors and regulates plant growing conditions from anywhere in the world. A **Raspberry Pi 3 Model B+** reads air temperature, air humidity, atmospheric pressure, and soil moisture every **2 seconds**, controls a **30 W 3.3 Ω ceramic heater** (operating at 5 V / 7.62 W), a **Noctua NF-A4x10 5V PWM cooling fan** (25 kHz, 0–5000 RPM), and **LED lighting**, and connects securely over **Tailscale VPN** to a bilingual (**English / Portuguese**) **Kotlin Android app & Web Console**.
 
 ---
 
@@ -74,6 +74,7 @@ In **R1**, the project motivated small-scale smart greenhouses to reduce water, 
 | **PID Control Law** | Basic textbook eq. (3.1) without derivative filter or anti-windup | **SICOC Practical Discrete PID**: Backward-Difference derivative filter $N \in [1, 50]$ on measurement $T(k)$ (zero derivative kick), dynamic back-calculation anti-windup ($T_t = \max(T_s, T_i)$), and bumpless manual→PID transfer |
 | **Mobile App Data & Screens** | 9 Figma mockups (PT only) with an initial simulated PID view (`A simular`) | **100% live hardware data (zero simulations)**, bilingual **EN (default) / PT**, pinch-to-zoom charts, dedicated **Hysteresis** & **Manual PWM** screens, plus **4 Software Suite modules** (Agronomy/VPD + CSV, Live Logs Console, SICOC Control Studio, System Diagnostics) |
 | **Persistence Layer** | Conceptual 3-entity SQLite store | **5-table SQLite WAL database** (`utilizadores`, `leituras`, `atuadores`, `parametros`, `eventos`) with `scrypt` password hashes, indexed timestamps, 30-day automatic retention, and safe boot reset |
+| **Cooling Fan (Actuator)** | Reused laptop 4-pin blower (`Sunon EF75070S1`, `5 V / 2.25 W / 0.45 A`) | Upgraded to **Noctua NF-A4x10 5V PWM** (`40×40×10 mm`, `5 V / 0.35 W / 0.07 A`, `0–5000 RPM`, SSO2 bearing, NE-FD3 PWM IC, `19.6 dB(A)`), lowering peak actuator rail load from `9.87 W` to **`7.97 W`** |
 | **User Accounts & Reporting** | Legacy mock IDs (`ADM-001`, `CLI-001..003`) | Hardened RBAC accounts (`AGRIOT-SYSADMIN` 24-char password across `Estufa #1 & #2`; `PEDRO_PINTO` on `Estufa #1`; `EDUARDO_JUNQUEIRA` on reserved `Estufa #2`) + **Admin A4 Technical PDF Reports** |
 
 ---
@@ -220,12 +221,30 @@ Temperature is regulated around a shared target temperature (**Setpoint** $T_{\t
   <em>Real Engineering Schematic (R2, Fig. 1.2): Complete Raspberry Pi 3 Model B+ wiring with isolated 5 V actuator power supply, 3.3 V I2C sensor bus, 4.7 kΩ tachometer pull-up, Songle relay (COM–NO), and 330 Ω LED current-limiting resistor.</em>
 </p>
 
-### Real Custom Actuator Hardware Built for AgrIoT (R2, Fig. 1.7 & Fig. 1.9)
+### Actuator Hardware Built & Upgraded for AgrIoT (R3 Noctua Fan + R2 Heater)
 
-| Cooling Fan & Soldered Terminal Adapter (R2, Fig. 1.7) | Ceramic Heating Resistor & PCB Adapter (R2, Fig. 1.9) |
+| Cooling Fan (R3 Current) — Noctua NF-A4x10 5V PWM | Ceramic Heating Resistor & PCB Adapter (R2, Fig. 1.9) |
 | :---: | :---: |
-| <img src="docs/images/real/r2_fan_hardware.png" alt="Real Sunon EF75070S1 5V 4-Pin PWM Fan and Adapter" width="440"/> | <img src="docs/images/real/r2_heater_resistor.png" alt="Real SR Passives 30W 3.3 Ohm Heating Resistor and Adapter" width="440"/> |
-| **Sunon EF75070S1-C430-S9A** (reused laptop 4-pin PWM blower, `5 V DC`, `2.25 W`, `0.45 A` max) wired to `GPIO12` (25 kHz PWM) & `GPIO13` (tachometer + 4.7 kΩ pull-up). | **SR Passives 30 W 3.3 Ω ±5%** axial ceramic wirewound resistor powered at `5 V DC` via Songle `SRD-05VDC-SL-C` relay (`I = 5 / 3.3 ≈ 1.52 A`, real dissipated heat `P = 7.62 W` — far below its 30 W rating for thermal safety). |
+| <img src="docs/images/real/noctua_nf_a4x10_5v_pwm.jpg" alt="Noctua NF-A4x10 5V PWM Official Product Image" width="320"/> | <img src="docs/images/real/r2_heater_resistor.png" alt="Real SR Passives 30W 3.3 Ohm Heating Resistor and Adapter" width="440"/> |
+| **[Noctua NF-A4x10 5V PWM](https://noctua.at/en/nf-a4x10-5v-pwm)** (`40×40×10 mm`, `5 V DC`, **`0.07 A` / `0.35 W`**, **`0–5000 RPM ±10%`**, `8.9 m³/h` airflow, `1.95 mm H₂O`, `19.6 dB(A)`, SSO2 bearing, MTTF `>150,000 h`, NE-FD3 PWM IC + polarity protection). Wired via 4-pin PWM (`Black=GND`, `Yellow=+5V`, `Green=GPIO13 RPM`, `Blue=GPIO12 25 kHz PWM`). | **SR Passives 30 W 3.3 Ω ±5%** axial ceramic wirewound resistor powered at `5 V DC` via Songle `SRD-05VDC-SL-C` relay (`I = 5 / 3.3 ≈ 1.52 A`, real dissipated heat `P = 7.62 W` — far below its 30 W rating for thermal safety). |
+
+<details>
+<summary><strong>Noctua NF-A4x10 5V PWM — Official Manual Specifications &amp; Reference RPM Curve (R3)</strong></summary>
+<br/>
+
+| Official Datasheet Parameter | Noctua NF-A4x10 5V PWM Specification |
+| :--- | :--- |
+| **Dimensions &amp; Bearing** | `40 × 40 × 10 mm` · AAO Frame + Flow Acceleration Channels · **SSO2 Bearing** (`>150,000 h` MTTF) |
+| **Electrical Rating** | `5 V DC` (`4.0–5.5 V` operating range; strict 5 V — never connect to a 12 V header) · `0.07 A ±10%` · `0.35 W` max (`0.30 W` typical) |
+| **Aerodynamic &amp; Acoustic** | Max speed **`5000 RPM ±10%`** · Airflow **`8.9 m³/h` (`5.24 CFM`)** · Static pressure **`1.95 mm H₂O`** · Max noise **`19.6 dB(A)`** |
+| **PWM Control &amp; Protection** | Custom **NE-FD3** PWM IC with Smooth Commutation Drive (SCD), 0% PWM full-stop support, integrated reverse-polarity protection diode |
+| **4-Pin Wire Color Code** | **Pin 1 Black** = `GND` (shared Pi/PSU) · **Pin 2 Yellow** = `+5 V` (actuator PSU) · **Pin 3 Green** = `Tachometer (GPIO13 + pull-up)` · **Pin 4 Blue** = `25 kHz PWM (GPIO12)` |
+| **Reference PWM → RPM Curve** | `0% → 0 RPM` · `20% → ~1050 RPM` · `40% → ~2150 RPM` · `60% → ~3250 RPM` · `80% → ~4150 RPM` · `100% → 5000 RPM` |
+| **Included Accessories** | USB Power Adaptor Cable, OmniJoin™ Adaptor Set, `NA-EC1` 30 cm Extension Cable, 4× `NA-AV3` Anti-Vibration Mounts |
+
+> **Historical R2 Prototype Note:** During the initial R2 bench prototype (Nov 2026), a reused 5 V laptop blower (**Sunon EF75070S1-C430-S9A**, `2.25 W / 0.45 A`, see [`docs/images/real/r2_fan_hardware.png`](docs/images/real/r2_fan_hardware.png)) was tested. Upgrading to the **Noctua NF-A4x10 5V PWM** in R3 provides verified 25 kHz PWM linearity (`0–5000 RPM`), near-silent `19.6 dB(A)` operation, and reduces simultaneous peak actuator rail consumption from `9.87 W` (`1.97 A`) to **`7.97 W` (`1.59 A`)**.
+
+</details>
 
 ### Pinout & Dual Power-Supply Architecture
 
@@ -244,10 +263,10 @@ Temperature is regulated around a shared target temperature (**Setpoint** $T_{\t
 | **Soil Moisture + ADC** | Seeed Grove Capacitive + Joy-IT `ADS1115` (16-bit) | I2C (`0x48`, Ch. `A0`, `3.3 V`) | Corrosion-resistant soil moisture with 5-sample median + stability filter |
 | **Local Display** | `0.96"` White OLED `128×64` (`SSD1306`) | I2C (`0x3C`, `3.3 V`) | Local multi-page status display on the greenhouse |
 | **Local Push Button** | Miniature SPST-NO (`6×6×9.5 mm`) | `GPIO11` (software pull-up & debounce) | Cycles OLED display pages locally |
-| **Cooling Fan** | Sunon `EF75070S1-C430-S9A` (`5 V`, `2.25 W`, `0.45 A`) | `GPIO12` (25 kHz PWM) / `GPIO13` (RPM) | Progressive cooling (0–5000 RPM tachometer with 4.7 kΩ pull-up) |
+| **Cooling Fan** | **Noctua `NF-A4x10 5V PWM`** (`5 V`, `0.35 W`, `0.07 A`) *(R2 used Sunon `EF75070S1`)* | `GPIO12` (25 kHz PWM) / `GPIO13` (RPM) | Progressive cooling (`0–5000 RPM`, `19.6 dB(A)`, SSO2 bearing, 4.7 kΩ pull-up) |
 | **Heater + Relay** | SR Passives `30 W 3.3 Ω` + Songle `SRD-05VDC-SL-C` | `GPIO17` (`COM–NO`, default open) | Greenhouse heating (`7.62 W` @ `5 V`, `1.52 A`) with hysteresis & `45 °C` cutoff |
 | **Grow / Status LED** | 5 mm Red LED + `330 Ω` resistor | `GPIO16` | Remote lighting / status indicator |
-| **Actuator Power Rail** | Dedicated Motorola TurboPower `5 V / 3 A` (`15 W`) | Isolated `Vin_5` rail (shared GND) | Max simultaneous load: `1.52 A + 0.45 A = 1.97 A` (`9.87 W < 15 W`), preventing Pi undervoltage |
+| **Actuator Power Rail** | Dedicated Motorola TurboPower `5 V / 3 A` (`15 W`) | Isolated `Vin_5` rail (shared GND) | Max simultaneous load: **`1.52 A + 0.07 A = 1.59 A` (`7.97 W < 15 W`)** *(R2 Sunon peak: `9.87 W`)*, preventing Pi undervoltage |
 
 <details>
 <summary><strong>Bill of Materials (BOM) — Complete Prototype Cost Breakdown (R2, Table 1.2: 167.29 €)</strong></summary>

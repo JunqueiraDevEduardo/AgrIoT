@@ -131,8 +131,8 @@
 
   <!-- Right Column: Hardware Actuators & Safety Interlock -->
   <rect x="880" y="76" width="216" height="156" rx="10" fill="#F0F9FF" stroke="#0369A1" stroke-width="1.8"/>
-  <text x="988" y="98" text-anchor="middle" fill="#0C4A6E" font-size="12.5" font-weight="700">Sunon 4-Pin PWM Fan</text>
-  <text x="988" y="116" text-anchor="middle" fill="#0369A1" font-size="10.5" font-weight="600">EF75070S1 · 5 V / 2.25 W</text>
+  <text x="988" y="98" text-anchor="middle" fill="#0C4A6E" font-size="12.5" font-weight="700">Noctua NF-A4x10 5V PWM</text>
+  <text x="988" y="116" text-anchor="middle" fill="#0369A1" font-size="10.5" font-weight="600">40×40×10 mm · 5 V / 0.35 W · 5000 RPM</text>
   <rect x="894" y="128" width="188" height="92" rx="6" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1.2"/>
   <text x="988" y="146" text-anchor="middle" fill="#111827" font-size="10.5">GPIO12: 25 kHz Hardware PWM</text>
   <text x="988" y="163" text-anchor="middle" fill="#111827" font-size="10.5">GPIO13: Tachometer (2 PPR)</text>
