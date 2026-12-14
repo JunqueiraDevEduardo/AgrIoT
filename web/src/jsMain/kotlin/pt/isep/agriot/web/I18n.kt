@@ -17,15 +17,37 @@ object I18n {
         PT("pt", "PT")
     }
 
-    // Active language state restored from browser storage (defaults to English).
-    var current: Lang = if (localStorage.getItem(STORAGE_KEY) == "pt") Lang.PT else Lang.EN
+    // Active language state restored safely from browser storage (defaults to English).
+    var current: Lang = if (safeStorageGet(STORAGE_KEY) == "pt") Lang.PT else Lang.EN
         private set
+
+    /** Safely reads from browser localStorage (tolerates Node.js unit tests and private-mode browsers). */
+    private fun safeStorageGet(key: String): String? = try {
+        localStorage.getItem(key)
+    } catch (_: Throwable) {
+        null
+    }
+
+    /** Safely writes to browser localStorage (no-op when running under headless Node.js tests). */
+    private fun safeStorageSet(key: String, value: String) {
+        try {
+            localStorage.setItem(key, value)
+        } catch (_: Throwable) {
+            // Ignored outside browser environments.
+        }
+    }
 
     /** Toggles between English and Portuguese and persists the selection. */
     fun toggle(): Lang {
         current = if (current == Lang.EN) Lang.PT else Lang.EN
-        localStorage.setItem(STORAGE_KEY, current.code)
+        safeStorageSet(STORAGE_KEY, current.code)
         return current
+    }
+
+    /** Explicitly sets the active UI language (used by automated tests and language selectors). */
+    fun setLang(lang: Lang) {
+        current = lang
+        safeStorageSet(STORAGE_KEY, lang.code)
     }
 
     /** Returns the localized string for the given key in the currently active language. */

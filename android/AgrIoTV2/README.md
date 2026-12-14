@@ -13,6 +13,7 @@ Bilingual (**English default** / **Portuguese**) native Android companion softwa
 
 > 📚 **Related Academic & Engineering Documentation:**  
 > • [Root Repository README](../../README.md) — Full hardware/software overview & BOM  
+> • [100% Kotlin Web Console README](../../web/README.md) — Browser client (`Kotlin/JS IR`) & GitHub Pages CI/CD  
 > • [R1 Report — State of the Art & Requirements (Oct 2026, Historical)](../../docs/R1_EstufaInteligente_AgrIoT__PedroPinto_EduardoJunqueira.pdf)  
 > • [R2 Report — Hardware & Software Design Baseline (Nov 2026, Historical)](../../docs/R2_EstufaInteligente_AgrIoT__PedroPinto_EduardoJunqueira.pdf)  
 > • [R3 Technical Guide — SICOC Control Theory & SQLite Database (Dec 2026, Current)](../../docs/AgrIoT_Control_Theory_and_Database_Guide.pdf)
@@ -30,6 +31,7 @@ Bilingual (**English default** / **Portuguese**) native Android companion softwa
 7. [REST API Contract (`RemoteRepository.kt`)](#7-rest-api-contract-remoterepositorykt)
 8. [Live Integration Screenshot (R3)](#8-live-integration-screenshot-r3)
 9. [Building & Running in Android Studio](#9-building--running-in-android-studio)
+10. [100% Kotlin Web Companion (`web/`) & Automated Kotlin Test Suites](#10-100-kotlin-web-companion-web--automated-kotlin-test-suites)
 
 ---
 
@@ -229,6 +231,28 @@ Seeded accounts in `raspberry/basedados.py`:
 - `AGRIOT-SYSADMIN` (`admin`, `Estufa #1, Estufa #2`)
 - `PEDRO_PINTO` (`utilizador`, `Estufa #1`)
 - `EDUARDO_JUNQUEIRA` (`utilizador`, `Estufa #2`)
+
+---
+
+## 10. 100% Kotlin Web Companion (`web/`) & Automated Kotlin Test Suites
+
+### Kotlin Multiplatform Web Console (`../../web/`)
+Alongside the Android mobile app, the AgrIoT software stack includes a **100% pure Kotlin Multiplatform (`js(IR)`) Web Console** ([`web/README.md`](../../web/README.md)) that talks to the **exact same Flask REST API, SQLite WAL database, RBAC accounts, and SICOC formulas** over Tailscale VPN or localhost:
+- **Zero JavaScript/CSS Source Files:** Every view (`DashboardViews.kt`, `SoftwareSuiteViews.kt`), CSS-in-Kotlin stylesheet (`ThemeStyles.kt`), interactive zoomable SVG chart (`SvgCharts.kt`), SICOC math & VPD engine (`SicocMath.kt`), `window.fetch` REST client (`ApiClient.kt`), and EN/PT catalog (`I18n.kt`) is written in pure Kotlin.
+- **Backend CORS & Direct Raspberry Pi Serving:** `raspberry/servidor.py` and `android/AgrIoTV2/server/app.py` emit `CORS` + `Access-Control-Allow-Private-Network: true` headers and automatically serve `web/build/dist/js/productionExecutable/` at `http://100.94.67.33:5000/`.
+- **Automated GitHub Pages CI/CD:** [`.github/workflows/deploy-web.yml`](../../.github/workflows/deploy-web.yml) runs `gradle jsNodeTest`, compiles `gradle jsBrowserDistribution`, and deploys the live static site to GitHub Pages on every push to `main`.
+
+### Automated Kotlin Unit Test Suites (27 Tests — 0 Failures)
+
+Just like `raspberry/testes/` verifies the Python hardware & backend layers, both Kotlin clients include automated unit test suites:
+
+| Suite | Location | Command | What It Verifies |
+| :--- | :--- | :--- | :--- |
+| **`SicocControlMathTest.kt`** (7 tests) | `app/src/test/java/pt/isep/agriot/` | `./gradlew testDebugUnitTest` | `SicocPidMath` ($T_i, T_d, T_t, a_d, b_d, C_1, C_2, C_3$, $D(z)$), Two-Point FOPDT, Digital ZOH $\tau_{CD}$, Digital Ziegler-Nichols (P/PI/PID), $\omega_s/\omega_{BW}$, Schur $|z_p|<1$ stability |
+| **`TelemetryAnalyticsTest.kt`** (4 tests) | `app/src/test/java/pt/isep/agriot/` | `./gradlew testDebugUnitTest` | Magnus-Tetens SVP, Dew Point, VPD (kPa) across all 5 agronomic zones (EN/PT), OLS slope & stats, closed-loop MAE/RMSE/In-Band % KPIs |
+| **`InputValidatorsAndTrackersTest.kt`** (5 tests) | `app/src/test/java/pt/isep/agriot/` | `./gradlew testDebugUnitTest` | URL normalization, account ID/password strength, `LIMITES` clamping (`NaN`/bounds), `Estufa #1/#2` RBAC & hardware lock, live tracker buffers (`5000 RPM` scale) |
+| **`SicocMathWebTest.kt`** (6 tests) | `web/src/jsTest/kotlin/pt/isep/agriot/web/` | `gradle -p web jsNodeTest` | Web Console SICOC PID, sampling adequacy, Digital ZN, Magnus-Tetens Dew Point/VPD, closed-loop KPIs, portable formatting |
+| **`ModelsChartsI18nWebTest.kt`** (5 tests) | `web/src/jsTest/kotlin/pt/isep/agriot/web/` | `gradle -p web jsNodeTest` | Web RBAC (`AGRIOT-SYSADMIN`, `PEDRO_PINTO`, `EDUARDO_JUNQUEIRA`), `LIMITES` clamping, 900-sample rolling buffer, SVG chart generation & zoom, EN/PT toggle |
 
 ---
 

@@ -39,4 +39,6 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
+    // JUnit 4 unit test dependency for verifying Kotlin domain logic without an emulator.
+    testImplementation(libs.junit)
 }

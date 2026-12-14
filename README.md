@@ -329,7 +329,15 @@ To bring the full AgrIoT experience to **any desktop or mobile browser** (Window
 
 - **100% Live Telemetry & Feature Parity:** Mirrors the Android app with 2-second live polling, zoomable (`1×–8×`) SVG charts (30-min Multi-Series, SICOC PID, Hysteresis, `0–5000 RPM` PWM), high-contrast PWM presets, SICOC Control Studio (Schur $|z_p|<1$ + Digital ZN), Agronomy Dew Point / VPD + `.csv` export, Live SQLite Logs Console, RBAC (`Estufa #1/#2`), bilingual **EN/PT**, and Admin **A4 print/PDF** diagnostic reports.
 - **CORS & Direct Raspberry Pi Serving:** Both `raspberry/servidor.py` and `android/AgrIoTV2/server/app.py` include CORS + Chrome Private Network Access headers and automatically serve `web/build/dist/js/productionExecutable/` at `/` (`http://100.94.67.33:5000/`).
-- **Automated GitHub Actions CI/CD:** [`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml) automatically compiles `gradle jsBrowserDistribution` (JDK 21 + Gradle 8.9) on pushes to `main` and publishes the live static site to **GitHub Pages**.
+- **Automated GitHub Actions CI/CD:** [`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml) automatically runs the **11 Kotlin Web unit tests (`gradle jsNodeTest`)**, compiles `gradle jsBrowserDistribution` (JDK 21 + Gradle 8.9), and publishes the live static site to **GitHub Pages** on pushes to `main`.
+
+### Automated Software & Hardware Test Suites (Python + Kotlin)
+
+| Layer | Suite Location | Test Runner | Coverage |
+| :--- | :--- | :--- | :--- |
+| **Android App (Kotlin)** | `android/AgrIoTV2/app/src/test/` | `gradle -p android/AgrIoTV2 testDebugUnitTest` | **16 JUnit 4 tests** (`SicocControlMathTest`, `TelemetryAnalyticsTest`, `InputValidatorsAndTrackersTest`) — SICOC PID discrete math, Two-Point FOPDT, Digital ZN, Schur stability, Magnus-Tetens Dew Point & VPD, `LIMITES` clamping, RBAC (`Estufa #1/#2`), live trackers |
+| **Web Console (Kotlin/JS)** | `web/src/jsTest/kotlin/` | `gradle -p web jsNodeTest` | **11 `kotlin.test` Node.js tests** (`SicocMathWebTest`, `ModelsChartsI18nWebTest`) — SICOC PID, ZOH delay, VPD zones, rolling telemetry buffer, interactive SVG chart rendering/zoom, EN/PT localization, RBAC |
+| **Backend & DB (Python)** | `raspberry/testes/` | `python3 teste_basedados.py` & `teste_servidor.py` | SQLite WAL persistence, `scrypt` auth, 1-min write throttling, safe boot reset, 30-day cleanup, `LIMITES` clamping, `409` mutual exclusion interlock, CORS preflight & static serving |
 
 ---
 
@@ -373,13 +381,14 @@ AgrIoT/
 │   └── testes/               # Automated DB, API, wiring, module & soil calibration tests
 ├── android/AgrIoTV2/
 │   ├── README.md             # Dedicated Mobile Software Engineering README (Architecture, UML, ER, R2→R3)
-│   ├── app/                  # Bilingual Kotlin Android app (live charts, SICOC math, Software Suite, A4 PDF reports)
-│   ├── gradle/               # Gradle 8.9 version catalog (Kotlin 2.0.21, AGP 8.7.3)
-│   └── server/               # Optional standalone PC dev server aligned with agriot.py
+│   ├── app/                  # Bilingual Kotlin Android app (live charts, SICOC math, Software Suite, A4 PDF, 16 JUnit tests)
+│   ├── gradle/               # Gradle 8.9 version catalog (Kotlin 2.0.21, AGP 8.7.3, JUnit 4.13.2)
+│   └── server/               # Optional standalone PC dev server aligned with agriot.py (with CORS & static web serving)
 ├── web/                      # 100% Kotlin Multiplatform (JS/IR) Web Console (zero JS/CSS sources)
-│   ├── README.md             # Web Console architecture, build & GitHub Pages deployment guide
-│   ├── build.gradle.kts      # Kotlin 2.0.21 Multiplatform JS(IR) production webpack config
-│   └── src/jsMain/kotlin/    # Pure Kotlin UI, SVG charts, SICOC math, VPD analytics & REST client
+│   ├── README.md             # Web Console architecture, build, tests & GitHub Pages deployment guide
+│   ├── build.gradle.kts      # Kotlin 2.0.21 Multiplatform JS(IR) browser + Node.js test build config
+│   ├── src/jsMain/kotlin/    # Pure Kotlin UI, SVG charts, SICOC math, VPD analytics & REST client
+│   └── src/jsTest/kotlin/    # 11 automated Kotlin/JS unit tests (SICOC math, RBAC, SVG charts, i18n)
 ├── .github/workflows/
 │   └── deploy-web.yml        # Automated CI/CD workflow compiling web/ and deploying to GitHub Pages
 ├── SICOC-Info-PID/           # ISEP SICOC reference lectures & MATLAB discretization examples

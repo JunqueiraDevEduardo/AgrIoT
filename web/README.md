@@ -54,3 +54,19 @@ Every push to `main` touching `web/` automatically compiles `agriot-web.js` with
 | `SoftwareSuiteViews.kt` | Agronomy VPD + CSV export, Live SQLite Logs Console, SICOC Control Studio, Diagnostics, Admin CRUD & A4 PDF print |
 | `ThemeStyles.kt` | Pure Kotlin CSS-in-Kotlin responsive styling and `@media print` A4 PDF report layout |
 | `I18n.kt` | Bilingual **English (default)** / **Portuguese** catalog persisted in `localStorage` |
+
+---
+
+## Automated Kotlin Unit Tests (`web/src/jsTest/kotlin/pt/isep/agriot/web/`)
+
+Run all **11 Kotlin Multiplatform Web unit tests** natively on Node.js (also executed automatically in GitHub Actions before deploying to GitHub Pages):
+
+```bash
+cd web
+gradle jsNodeTest --no-daemon
+```
+
+| Test File | Tests | Verified Scope |
+| :--- | :---: | :--- |
+| `SicocMathWebTest.kt` | 6 | SICOC Practical Discrete PID coefficients ($T_i, T_d, T_t, a_d, b_d, C_1, C_2, C_3$), Schur $|z_p|<1$ check, $\omega_s/\omega_{BW}$, Digital ZN ($\tau_{CD} = \tau_D + T_s/2$), Magnus-Tetens Dew Point & VPD zones, live KPIs |
+| `ModelsChartsI18nWebTest.kt` | 5 | RBAC (`AGRIOT-SYSADMIN`, `PEDRO_PINTO`, `EDUARDO_JUNQUEIRA`), `Estufa #1/#2` hardware lock, `LIMITES` clamping, rolling `LiveTelemetryBuffer`, interactive SVG charts & zoom (`1×–8×`), EN/PT switching |
