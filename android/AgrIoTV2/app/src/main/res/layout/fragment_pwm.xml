@@ -7,7 +7,7 @@
 
     <TextView
         style="@style/Header"
-        android:text="Controlo PWM" />
+        android:text="@string/pwm_header" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -38,7 +38,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-condensed"
-                        android:text="Telemetria em Tempo Real (PWM)"
+                        android:text="@string/pwm_chart_title"
                         android:textColor="@color/text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -48,7 +48,7 @@
                         style="@style/Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tempo real" />
+                        android:text="@string/simulating" />
                 </LinearLayout>
 
                 <pt.isep.agriot.LineChartView
@@ -67,7 +67,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="●  Temperatura"
+                        android:text="@string/pid_legend_temp"
                         android:textColor="@color/green_primary"
                         android:textSize="11sp" />
 
@@ -75,7 +75,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
-                        android:text="●  Setpoint"
+                        android:text="@string/pid_legend_sp"
                         android:textColor="@color/icon_orange"
                         android:textSize="11sp" />
 
@@ -83,10 +83,26 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
-                        android:text="●  Saída PWM %"
+                        android:text="@string/pwm_legend_pwm"
                         android:textColor="@color/icon_blue"
                         android:textSize="11sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/pwm_legend_rpm"
+                        android:textColor="@color/icon_purple"
+                        android:textSize="11sp" />
                 </LinearLayout>
+
+                <TextView
+                    style="@style/LabelSmall"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/zoom_hint"
+                    android:textSize="10sp" />
 
                 <!-- Três mini-cartões com métricas reais medidas -->
                 <LinearLayout
@@ -117,7 +133,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="RPM Tacómetro"
+                            android:text="@string/pwm_metric_rpm"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -144,7 +160,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Temp. Real"
+                            android:text="@string/pwm_metric_temp"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -170,7 +186,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Taxa Térmica"
+                            android:text="@string/pwm_metric_rate"
                             android:textSize="10sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -189,7 +205,7 @@
                         android:layout_height="42dp"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:text="PAUSAR"
+                        android:text="@string/pause"
                         android:textSize="12sp" />
 
                     <androidx.appcompat.widget.AppCompatButton
@@ -199,7 +215,7 @@
                         android:layout_height="42dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="LIMPAR"
+                        android:text="@string/reset"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -242,7 +258,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-condensed"
-                            android:text="Regulação de Rotações (Duty Cycle)"
+                            android:text="@string/pwm_card_title"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -251,7 +267,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ajuste contínuo para evitar rotação fixa a 100%"
+                            android:text="@string/pwm_card_subtitle"
                             android:textSize="11sp" />
                     </LinearLayout>
 
@@ -281,7 +297,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Velocidade Selecionada:"
+                        android:text="@string/pwm_selected_speed"
                         android:textSize="13sp" />
 
                     <TextView
@@ -311,7 +327,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="Níveis rápidos pré-definidos:"
+                    android:text="@string/pwm_presets_label"
                     android:textSize="11sp" />
 
                 <LinearLayout
@@ -324,68 +340,68 @@
                         android:id="@+id/btnPwm0"
                         style="?android:attr/borderlessButtonStyle"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="2dp"
+                        android:layout_height="38dp"
+                        android:layout_marginEnd="3dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_button_danger_outline"
+                        android:background="@drawable/bg_pwm_off"
                         android:text="OFF"
-                        android:textColor="@color/red"
-                        android:textSize="11sp"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <Button
                         android:id="@+id/btnPwm25"
                         style="?android:attr/borderlessButtonStyle"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
+                        android:layout_height="38dp"
                         android:layout_marginStart="2dp"
                         android:layout_marginEnd="2dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_button_outline"
+                        android:background="@drawable/bg_pwm_25"
                         android:text="25%"
-                        android:textColor="@color/green_primary"
-                        android:textSize="11sp"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <Button
                         android:id="@+id/btnPwm50"
                         style="?android:attr/borderlessButtonStyle"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
+                        android:layout_height="38dp"
                         android:layout_marginStart="2dp"
                         android:layout_marginEnd="2dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_button_outline"
+                        android:background="@drawable/bg_pwm_50"
                         android:text="50%"
-                        android:textColor="@color/green_primary"
-                        android:textSize="11sp"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <Button
                         android:id="@+id/btnPwm75"
                         style="?android:attr/borderlessButtonStyle"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
+                        android:layout_height="38dp"
                         android:layout_marginStart="2dp"
                         android:layout_marginEnd="2dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_button_outline"
+                        android:background="@drawable/bg_pwm_75"
                         android:text="75%"
-                        android:textColor="@color/green_primary"
-                        android:textSize="11sp"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <Button
                         android:id="@+id/btnPwm100"
                         style="?android:attr/borderlessButtonStyle"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="2dp"
+                        android:layout_height="38dp"
+                        android:layout_marginStart="3dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_button_outline"
+                        android:background="@drawable/bg_pwm_100"
                         android:text="100%"
-                        android:textColor="@color/green_primary"
-                        android:textSize="11sp"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -404,7 +420,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-condensed"
-                    android:text="Controlo Automático PID Ativo"
+                    android:text="@string/pwm_pid_warn_title"
                     android:textColor="@color/icon_orange"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -414,7 +430,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="A rotação está a ser gerida pela malha PID. Para regular manualmente com PWM, desative o PID."
+                    android:text="@string/pwm_pid_warn_msg"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp" />
 
@@ -423,7 +439,7 @@
                     style="@style/ButtonOutline"
                     android:layout_height="40dp"
                     android:layout_marginTop="10dp"
-                    android:text="DESATIVAR PID E PASSAR A MANUAL"
+                    android:text="@string/pwm_btn_disable_pid"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -439,7 +455,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-condensed"
-                    android:text="Especificações Técnicas da Ventoinha (R2)"
+                    android:text="@string/pwm_specs_title"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -450,7 +466,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="2dp"
-                    android:text="• Frequência PWM: 25 kHz no GPIO12 (elimina ruído audível).\n• Tacómetro: GPIO13 com pull-up, 2 impulsos por rotação (leitura real em RPM).\n• Proteção mútua: a ventoinha e o aquecedor nunca trabalham em simultâneo.\n• Arranque/fecho seguro: se desligada ou offline, o duty passa a 0%."
+                    android:text="@string/pwm_specs_body"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp" />
             </LinearLayout>

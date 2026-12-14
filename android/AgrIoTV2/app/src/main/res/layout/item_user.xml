@@ -41,7 +41,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-condensed"
-                android:text="CLI-001"
+                android:text="PEDRO_PINTO"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -54,7 +54,7 @@
                 android:layout_marginStart="8dp"
                 android:paddingTop="1dp"
                 android:paddingBottom="1dp"
-                android:text="Utilizador"
+                android:text="@string/admin_role_user"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -71,7 +71,7 @@
         android:layout_width="38dp"
         android:layout_height="38dp"
         android:background="@android:color/transparent"
-        android:contentDescription="Editar"
+        android:contentDescription="@string/edit"
         android:src="@drawable/ic_edit" />
 
     <ImageButton
@@ -79,6 +79,6 @@
         android:layout_width="38dp"
         android:layout_height="38dp"
         android:background="@android:color/transparent"
-        android:contentDescription="Eliminar"
+        android:contentDescription="@string/delete_upper"
         android:src="@drawable/ic_trash" />
 </LinearLayout>

@@ -107,7 +107,8 @@ class RemoteRepository(base: String) : Repository {
             }
             return text
         } catch (e: IOException) {
-            throw ApiException(0, "Sem ligação ao servidor")
+            val isEn = LanguageManager.isEnglish(App.instance)
+            throw ApiException(0, if (isEn) "Cannot reach server" else "Sem ligação ao servidor")
         }
     }
 
@@ -239,6 +240,16 @@ class RemoteRepository(base: String) : Repository {
             val k = keys.next()
             diagMap[k] = dObj.getString(k)
         }
+        val eArr = j.optJSONArray("eventos") ?: JSONArray()
+        val eventos = (0 until eArr.length()).mapNotNull { idx ->
+            val ej = eArr.optJSONObject(idx) ?: return@mapNotNull null
+            EventoLog(
+                ts = ej.optLong("ts", 0L),
+                origem = ej.optString("origem", "sistema"),
+                nivel = ej.optString("nivel", "INFO"),
+                mensagem = ej.optString("mensagem", "")
+            )
+        }
         return RelatorioEstufa(
             estufa = j.optString("estufa", estufa),
             dataHora = j.optString("data_hora", SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale("pt", "PT")).format(Date())),
@@ -261,7 +272,8 @@ class RemoteRepository(base: String) : Repository {
             histParams = HistParams(j.getDouble("hist_setpoint"), j.getDouble("hist_h")),
             utilizadores = uList,
             alertas = alertas,
-            diagnosticoHardware = diagMap
+            diagnosticoHardware = diagMap,
+            eventos = eventos
         )
     }
 }

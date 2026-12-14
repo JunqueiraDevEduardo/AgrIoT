@@ -6,7 +6,7 @@
 
     <TextView
         style="@style/Header"
-        android:text="Dados Sensores" />
+        android:text="@string/sensors_header" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -51,7 +51,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="Temperatura"
+                        android:text="@string/sensors_temp"
                         android:textSize="13sp" />
 
                     <LinearLayout
@@ -82,7 +82,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Normal" />
+                        android:text="@string/sensors_normal" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -112,7 +112,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="Humidade do ar"
+                        android:text="@string/sensors_air_hum"
                         android:textSize="13sp" />
 
                     <LinearLayout
@@ -143,7 +143,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Normal" />
+                        android:text="@string/sensors_normal" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -158,7 +158,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-condensed"
-                    android:text="Temperatura · últimas 24 h"
+                    android:text="@string/sensors_chart_title"
                     android:textColor="@color/text_primary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -166,7 +166,7 @@
                 <pt.isep.agriot.LineChartView
                     android:id="@+id/chartTemp"
                     android:layout_width="match_parent"
-                    android:layout_height="110dp"
+                    android:layout_height="175dp"
                     android:layout_marginTop="10dp" />
 
                 <LinearLayout
@@ -180,7 +180,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="00h"
+                        android:text="-30 min"
                         android:textSize="11sp" />
 
                     <TextView
@@ -189,7 +189,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="center"
-                        android:text="12h"
+                        android:text="-15 min"
                         android:textSize="11sp" />
 
                     <TextView
@@ -198,9 +198,87 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="end"
-                        android:text="Agora"
+                        android:text="@string/sensors_axis_now"
                         android:textSize="11sp" />
                 </LinearLayout>
+
+                <!-- Legenda de Sensores (linhas contínuas) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sensors_legend_temp"
+                        android:textColor="@color/green_primary"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/sensors_legend_air"
+                        android:textColor="@color/icon_blue"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/sensors_legend_soil"
+                        android:textColor="@color/icon_purple"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/sensors_legend_press"
+                        android:textColor="@color/icon_yellow"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+
+                <!-- Legenda de Atuadores (linhas tracejadas) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sensors_legend_fan"
+                        android:textColor="#00897B"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/sensors_legend_heater"
+                        android:textColor="@color/red"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/sensors_legend_light"
+                        android:textColor="@color/icon_orange"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/LabelSmall"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/zoom_hint"
+                    android:textSize="10sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -236,7 +314,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="Humidade do solo"
+                        android:text="@string/sensors_soil_hum"
                         android:textSize="13sp" />
 
                     <LinearLayout
@@ -267,7 +345,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Normal" />
+                        android:text="@string/sensors_normal" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -297,7 +375,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="Pressão Atmosférica"
+                        android:text="@string/sensors_pressure"
                         android:textSize="13sp" />
 
                     <LinearLayout
@@ -328,7 +406,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Normal ao nível do mar" />
+                        android:text="@string/sensors_normal_sea" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -337,7 +415,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Temperatura, humidade do ar e pressão: BME280 (I²C). Humidade do solo: sensor capacitivo lido pelo ADS1115."
+                android:text="@string/sensors_footer_note"
                 android:textColor="@color/text_on_green_soft"
                 android:textSize="11sp" />
         </LinearLayout>

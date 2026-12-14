@@ -28,5 +28,5 @@ Novidades face à v1 (segundo o relatório R2):
   Mapa de hardware (BME280 0x76, ADS1115 0x48, OLED 0x3C, PWM GPIO12, tacómetro GPIO13, relé, LED) na classe Hardware.
 
 Abrir a app: pasta em ~/AndroidStudioProjects/AgrIoT > Android Studio > Open > jbr-21 > Sync > Run.
-Modo demonstração: ADM-001 / admin123 (ou CLI-001 / 1234). Servidor: pressão longa no logótipo do login.
+Contas iniciais configuradas em `raspberry/basedados.py`: `AGRIOT-SYSADMIN` (`Estufa #1, Estufa #2`), `PEDRO_PINTO` (`Estufa #1`) e `EDUARDO_JUNQUEIRA` (`Estufa #2`). Servidor: pressão longa no logótipo do login.
 Servidor: cd server && pip3 install -r requirements.txt && python3 app.py

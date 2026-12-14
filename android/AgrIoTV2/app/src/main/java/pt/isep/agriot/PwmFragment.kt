@@ -58,6 +58,7 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
         chart.maxPoints = LivePwmTracker.MAX_POINTS
         chart.yMin = 5.0
         chart.yMax = 45.0
+        chart.zoomEnabled = true
 
         chipSimPwm = v.findViewById(R.id.chipSimPwm)
         tvPwmSimRpm = v.findViewById(R.id.tvPwmSimRpm)
@@ -88,6 +89,7 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
         }
         btnReporPwm.setOnClickListener {
             LivePwmTracker.reset()
+            chart.resetZoom()
             refreshChart()
             loadTelemetry()
         }
@@ -139,10 +141,10 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
             }) { r ->
                 if (!isAdded || view == null) return@runAsync
                 r.onSuccess {
-                    Toast.makeText(requireContext(), "PID desativado. Modo PWM manual ativo.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), getString(R.string.pwm_pid_disabled_toast), Toast.LENGTH_SHORT).show()
                     loadTelemetry()
                 }
-                r.onFailure { Toast.makeText(requireContext(), it.message ?: "Erro", Toast.LENGTH_SHORT).show() }
+                r.onFailure { Toast.makeText(requireContext(), it.message ?: getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
             }
         }
 
@@ -167,7 +169,7 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
         runAsync({ Backend.repo().setPwm(target, ligado) }) { r ->
             if (!isAdded || view == null) return@runAsync
             r.onFailure {
-                Toast.makeText(requireContext(), it.message ?: "Erro ao definir PWM", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), it.message ?: getString(R.string.pwm_set_error), Toast.LENGTH_SHORT).show()
             }
             loadTelemetry()
         }
@@ -180,11 +182,14 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
     private fun refreshChart() {
         if (!isAdded || view == null) return
         val ctx = requireContext()
-        val toRange = { out: Double -> 5.0 + out / 100.0 * 40.0 }
+        val toRange = { pct: Double -> 5.0 + pct.coerceIn(0.0, 100.0) / 100.0 * 40.0 }
+        val rpmMax = LivePwmTracker.maxObservedRpmScale()
+        val rpmToRange = { r: Double -> 5.0 + (r / rpmMax).coerceIn(0.0, 1.0) * 40.0 }
 
         chart.setData(
             listOf(
-                LineChartView.Serie(LivePwmTracker.saidas.map(toRange), ContextCompat.getColor(ctx, R.color.icon_blue), width = 1.5f),
+                LineChartView.Serie(LivePwmTracker.rpms.map(rpmToRange), ContextCompat.getColor(ctx, R.color.icon_purple), width = 1.6f),
+                LineChartView.Serie(LivePwmTracker.saidas.map(toRange), ContextCompat.getColor(ctx, R.color.icon_blue), width = 1.8f),
                 LineChartView.Serie(LivePwmTracker.setpoints, ContextCompat.getColor(ctx, R.color.icon_orange), dashed = true, width = 2f),
                 LineChartView.Serie(LivePwmTracker.temps, ContextCompat.getColor(ctx, R.color.green_primary), width = 3f)
             )
@@ -202,12 +207,12 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
             "-- °C/m"
         }
         chipSimPwm.text = when {
-            LivePwmTracker.paused -> "Em pausa"
-            !LivePwmTracker.online -> "Offline"
-            LivePwmTracker.pidAtivo -> "PID Ativo"
-            else -> "Tempo real"
+            LivePwmTracker.paused -> getString(R.string.in_pause)
+            !LivePwmTracker.online -> getString(R.string.offline)
+            LivePwmTracker.pidAtivo -> getString(R.string.pid_status_on)
+            else -> getString(R.string.simulating)
         }
-        btnPausarPwm.text = if (LivePwmTracker.paused) "RETOMAR" else "PAUSAR"
+        btnPausarPwm.text = if (LivePwmTracker.paused) getString(R.string.resume) else getString(R.string.pause)
     }
 
     private fun loadTelemetry() {

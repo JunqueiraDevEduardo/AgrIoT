@@ -45,6 +45,13 @@ data class Utilizador(
     val ativo: Boolean
 )
 
+data class EventoLog(
+    val ts: Long,
+    val origem: String,
+    val nivel: String,
+    val mensagem: String
+)
+
 data class RelatorioEstufa(
     val estufa: String,
     val dataHora: String,
@@ -67,7 +74,8 @@ data class RelatorioEstufa(
     val histParams: HistParams,
     val utilizadores: List<Utilizador>,
     val alertas: List<String>,
-    val diagnosticoHardware: Map<String, String>
+    val diagnosticoHardware: Map<String, String>,
+    val eventos: List<EventoLog> = emptyList()
 ) {
     fun formatarRelatorio(isEn: Boolean = false): String {
         val sb = StringBuilder()
@@ -227,10 +235,25 @@ object Session {
     var id = ""
     var nome = ""
     var estufa = ""
+    var estufaAtiva = "Estufa #1"
     var admin = false
 
+    fun initEstufaAtiva() {
+        estufaAtiva = when {
+            estufa.contains("Estufa #1", ignoreCase = true) -> "Estufa #1"
+            estufa.isNotBlank() -> estufa.trim()
+            else -> "Estufa #1"
+        }
+    }
+
+    fun canSwitchEstufa(): Boolean =
+        admin || (estufa.contains("Estufa #1", ignoreCase = true) && estufa.contains("Estufa #2", ignoreCase = true))
+
+    /** Only Estufa #1 currently has physical Raspberry Pi sensors and actuators connected. */
+    fun hasHardwareConnected(): Boolean = estufaAtiva.equals("Estufa #1", ignoreCase = true)
+
     fun clear() {
-        token = ""; id = ""; nome = ""; estufa = ""; admin = false
+        token = ""; id = ""; nome = ""; estufa = ""; estufaAtiva = "Estufa #1"; admin = false
     }
 }
 

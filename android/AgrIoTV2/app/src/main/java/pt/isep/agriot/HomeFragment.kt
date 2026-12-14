@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,6 +20,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private lateinit var miniTemp: TextView
     private lateinit var miniHum: TextView
     private lateinit var miniSolo: TextView
+    private lateinit var tvNoHardwareNotice: TextView
+    private lateinit var layoutEstufaSwitch: View
+    private lateinit var btnSwitchEstufa1: TextView
+    private lateinit var btnSwitchEstufa2: TextView
+    private lateinit var hwTiles: List<View>
 
     private val tickClock = object : Runnable {
         override fun run() {
@@ -28,7 +34,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
     private val tickData = object : Runnable {
         override fun run() {
-            load()
+            if (Session.hasHardwareConnected()) {
+                load()
+            }
             h.postDelayed(this, 3000)
         }
     }
@@ -39,31 +47,93 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         miniTemp = v.findViewById(R.id.miniTemp)
         miniHum = v.findViewById(R.id.miniHum)
         miniSolo = v.findViewById(R.id.miniSolo)
+        tvNoHardwareNotice = v.findViewById(R.id.tvNoHardwareNotice)
+        layoutEstufaSwitch = v.findViewById(R.id.layoutEstufaSwitch)
+        btnSwitchEstufa1 = v.findViewById(R.id.btnSwitchEstufa1)
+        btnSwitchEstufa2 = v.findViewById(R.id.btnSwitchEstufa2)
         val main = activity as MainActivity
 
-        v.findViewById<TextView>(R.id.greeting).text = "Olá, ${Session.nome}"
-        chip.text = "●  ${Session.estufa} · A ligar..."
-        miniTemp.text = "--°C"
-        miniHum.text = "--%"
-        miniSolo.text = "--%"
+        v.findViewById<TextView>(R.id.greeting).text = getString(R.string.home_greeting, Session.nome)
 
         v.findViewById<View>(R.id.btnLogout).setOnClickListener { main.logout() }
         v.findViewById<View>(R.id.btnSettings).setOnClickListener { SettingsDialog.show(requireActivity()) }
-        v.findViewById<View>(R.id.tileSensores).setOnClickListener { main.selectTab(1) }
-        v.findViewById<View>(R.id.tileAtuadores).setOnClickListener { main.selectTab(2) }
-        v.findViewById<View>(R.id.tilePid).setOnClickListener { main.selectTab(3) }
-        v.findViewById<View>(R.id.tileHist).setOnClickListener { main.selectTab(4) }
-        v.findViewById<View>(R.id.tilePwm).setOnClickListener { main.selectTab(5) }
+
+        val tileSensores = v.findViewById<View>(R.id.tileSensores)
+        val tileAtuadores = v.findViewById<View>(R.id.tileAtuadores)
+        val tilePid = v.findViewById<View>(R.id.tilePid)
+        val tileHist = v.findViewById<View>(R.id.tileHist)
+        val tilePwm = v.findViewById<View>(R.id.tilePwm)
+        hwTiles = listOf(tileSensores, tileAtuadores, tilePid, tileHist, tilePwm)
+
+        tileSensores.setOnClickListener { main.selectTab(1) }
+        tileAtuadores.setOnClickListener { main.selectTab(2) }
+        tilePid.setOnClickListener { main.selectTab(3) }
+        tileHist.setOnClickListener { main.selectTab(4) }
+        tilePwm.setOnClickListener { main.selectTab(5) }
+
         val tileAdmin = v.findViewById<View>(R.id.tileAdmin)
-        tileAdmin.alpha = if (Session.admin) 1f else 0.5f
+        tileAdmin.alpha = if (Session.admin) 1f else 0.4f
         tileAdmin.setOnClickListener {
             if (Session.admin) main.selectTab(6)
-            else Toast.makeText(requireContext(), "Apenas administradores têm acesso a esta área.", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(requireContext(), getString(R.string.msg_admin_only), Toast.LENGTH_SHORT).show()
+        }
+
+        if (Session.canSwitchEstufa()) {
+            layoutEstufaSwitch.visibility = View.VISIBLE
+            btnSwitchEstufa1.setOnClickListener { selectActiveEstufa("Estufa #1") }
+            btnSwitchEstufa2.setOnClickListener { selectActiveEstufa("Estufa #2") }
+        } else {
+            layoutEstufaSwitch.visibility = View.GONE
+        }
+
+        applyGreenhouseState()
+    }
+
+    private fun selectActiveEstufa(target: String) {
+        if (Session.estufaAtiva == target) return
+        Session.estufaAtiva = target
+        applyGreenhouseState()
+        (activity as? MainActivity)?.refreshNavState()
+        if (Session.hasHardwareConnected()) {
+            load()
+        }
+    }
+
+    private fun styleSwitchButton(tv: TextView, selected: Boolean) {
+        tv.setBackgroundResource(if (selected) R.drawable.bg_button_green else R.drawable.bg_input)
+        tv.setTextColor(ContextCompat.getColor(requireContext(), if (selected) R.color.white else R.color.text_secondary))
+    }
+
+    private fun applyGreenhouseState() {
+        val hwConnected = Session.hasHardwareConnected()
+
+        if (Session.canSwitchEstufa()) {
+            styleSwitchButton(btnSwitchEstufa1, Session.estufaAtiva.equals("Estufa #1", ignoreCase = true))
+            styleSwitchButton(btnSwitchEstufa2, Session.estufaAtiva.equals("Estufa #2", ignoreCase = true))
+        }
+
+        hwTiles.forEach { it.alpha = if (hwConnected) 1f else 0.4f }
+
+        if (hwConnected) {
+            tvNoHardwareNotice.visibility = View.GONE
+            chip.visibility = View.GONE
+            miniTemp.text = "--°C"
+            miniHum.text = "--%"
+            miniSolo.text = "--%"
+        } else {
+            tvNoHardwareNotice.visibility = View.VISIBLE
+            chip.visibility = View.GONE
+            tvNoHardwareNotice.text = getString(R.string.home_no_hw_banner, Session.estufaAtiva)
+            miniTemp.text = "--°C"
+            miniHum.text = "--%"
+            miniSolo.text = "--%"
         }
     }
 
     override fun onResume() {
         super.onResume()
+        applyGreenhouseState()
+        (activity as? MainActivity)?.refreshNavState()
         h.post(tickClock)
         h.post(tickData)
     }
@@ -74,16 +144,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     private fun load() {
+        if (!Session.hasHardwareConnected()) return
         runAsync({ Backend.repo().sensores() }) { r ->
-            if (!isAdded || view == null) return@runAsync
+            if (!isAdded || view == null || !Session.hasHardwareConnected()) return@runAsync
             r.onSuccess {
-                chip.text = if (it.online) "●  ${Session.estufa} · Online" else "●  ${Session.estufa} · HW Offline"
                 miniTemp.text = if (it.online && it.temperaturaValida) fmt(it.temperatura) + "°C" else "--°C"
                 miniHum.text = if (it.online && it.temperaturaValida) fmt(it.humidadeAr, 0) + "%" else "--%"
                 miniSolo.text = if (it.online && it.humidadeSoloValida) fmt(it.humidadeSolo, 0) + "%" else "--%"
             }
             r.onFailure {
-                chip.text = "●  ${Session.estufa} · Offline"
                 miniTemp.text = "--°C"
                 miniHum.text = "--%"
                 miniSolo.text = "--%"

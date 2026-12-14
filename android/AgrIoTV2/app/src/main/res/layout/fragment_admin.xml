@@ -6,7 +6,7 @@
 
     <TextView
         style="@style/Header"
-        android:text="Administrador" />
+        android:text="@string/admin_header" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -46,7 +46,7 @@
                         style="@style/LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Utilizadores"
+                        android:text="@string/admin_stat_users"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -72,7 +72,7 @@
                         style="@style/LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ativos"
+                        android:text="@string/admin_stat_active"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -98,7 +98,7 @@
                         style="@style/LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Admins"
+                        android:text="@string/admin_stat_admins"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -111,7 +111,7 @@
                 android:drawablePadding="8dp"
                 android:paddingStart="60dp"
                 android:paddingEnd="60dp"
-                android:text="ADICIONAR UTILIZADOR" />
+                android:text="@string/admin_btn_add" />
 
             <!-- Card: Gerador de Relatórios das Estufas -->
             <LinearLayout
@@ -151,7 +151,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-condensed"
-                            android:text="Gerador de Relatórios"
+                            android:text="@string/admin_report_title"
                             android:textColor="@color/text_primary"
                             android:textSize="18sp"
                             android:textStyle="bold" />
@@ -160,7 +160,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Auditoria e telemetria: Estufa #1 e #2"
+                            android:text="@string/admin_report_subtitle"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -170,7 +170,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Selecione o âmbito do relatório:"
+                    android:text="@string/admin_report_scope"
                     android:textSize="12sp" />
 
                 <Spinner
@@ -213,7 +213,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Temp. Atual"
+                            android:text="@string/admin_summary_temp"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -242,7 +242,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ventoinha PWM"
+                            android:text="@string/admin_summary_pwm"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -270,7 +270,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Utilizadores"
+                            android:text="@string/admin_stat_users"
                             android:textSize="10sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -288,7 +288,7 @@
                         android:layout_height="46dp"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:text="GERAR RELATÓRIO"
+                        android:text="@string/admin_btn_generate"
                         android:textSize="12sp" />
 
                     <androidx.appcompat.widget.AppCompatButton
@@ -298,7 +298,7 @@
                         android:layout_height="46dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="PARTILHAR"
+                        android:text="@string/admin_btn_share"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -311,7 +311,7 @@
                 android:drawablePadding="8dp"
                 android:paddingStart="40dp"
                 android:paddingEnd="40dp"
-                android:text="DEFINIÇÕES (IDIOMA E SERVIDOR)"
+                android:text="@string/admin_btn_settings"
                 android:textSize="12sp" />
 
             <LinearLayout
@@ -326,7 +326,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans-serif-condensed"
-                    android:text="Utilizadores registados"
+                    android:text="@string/admin_registered_users"
                     android:textColor="@color/white"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -347,7 +347,7 @@
                 android:background="@drawable/bg_input"
                 android:drawableStart="@drawable/ic_search"
                 android:drawablePadding="10dp"
-                android:hint="Pesquisar por ID..."
+                android:hint="@string/admin_search_hint"
                 android:importantForAutofill="no"
                 android:inputType="textCapCharacters"
                 android:maxLines="1"

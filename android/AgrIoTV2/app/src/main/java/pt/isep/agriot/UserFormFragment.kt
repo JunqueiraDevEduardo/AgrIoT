@@ -45,20 +45,20 @@ class UserFormFragment : Fragment(R.layout.fragment_user_form) {
         adapter.setDropDownViewResource(R.layout.item_spinner)
         spEstufa.adapter = adapter
 
-        // Modo novo / edição
-        v.findViewById<TextView>(R.id.formTitle).text = if (edit) "Editar Utilizador" else "Novo Utilizador"
-        v.findViewById<TextView>(R.id.chipModo).text = if (edit) "Edição ativa" else "Novo registo"
+        // New / Edit mode labels
+        v.findViewById<TextView>(R.id.formTitle).text = getString(if (edit) R.string.user_form_edit_title else R.string.user_form_new_title)
+        v.findViewById<TextView>(R.id.chipModo).text = getString(if (edit) R.string.user_form_mode_edit else R.string.user_form_mode_new)
         v.findViewById<View>(R.id.layoutConfirm).visibility = if (edit) View.GONE else View.VISIBLE
         v.findViewById<View>(R.id.rowAtiva).visibility = if (edit) View.VISIBLE else View.GONE
         btnCancel.visibility = if (edit) View.GONE else View.VISIBLE
         btnDelete.visibility = if (edit) View.VISIBLE else View.GONE
-        btnPrimary.text = if (edit) "GUARDAR ALTERAÇÕES" else "+ CRIAR UTILIZADOR"
-        v.findViewById<TextView>(R.id.tvPassLabel).text = if (edit) "Nova palavra-passe (opcional)" else "Palavra-passe"
+        btnPrimary.text = getString(if (edit) R.string.user_form_btn_save else R.string.user_form_btn_create)
+        v.findViewById<TextView>(R.id.tvPassLabel).text = getString(if (edit) R.string.user_form_pass_optional else R.string.login_password)
         if (edit) {
             etId.setText(editId)
-            etId.isEnabled = false // o ID identifica o utilizador
+            etId.isEnabled = false
             etId.alpha = 0.6f
-            etPass.hint = "Deixar vazio para manter"
+            etPass.hint = getString(R.string.user_form_pass_keep_hint)
         }
 
         tvUser.setOnClickListener { setPerfil(false) }
@@ -86,34 +86,34 @@ class UserFormFragment : Fragment(R.layout.fragment_user_form) {
             val perfil = if (admin) "admin" else "utilizador"
             if (edit) {
                 if (editId == Session.id && (!admin || !swAtiva.isChecked)) {
-                    toast("Não pode remover o seu próprio acesso de administrador.")
+                    toast(getString(R.string.user_form_err_self_admin))
                     return@setOnClickListener
                 }
                 val nova = etPass.text.toString()
-                send({ Backend.repo().editarUtilizador(editId!!, nova, perfil, estufa, swAtiva.isChecked) }, "Alterações guardadas")
+                send({ Backend.repo().editarUtilizador(editId!!, nova, perfil, estufa, swAtiva.isChecked) }, getString(R.string.user_form_saved))
             } else {
                 val id = etId.text.toString().trim().uppercase()
                 val pass = etPass.text.toString()
                 if (id.isEmpty() || pass.isEmpty()) {
-                    toast("Preencha o ID e a palavra-passe")
+                    toast(getString(R.string.user_form_err_required))
                     return@setOnClickListener
                 }
                 if (pass != etConfirm.text.toString()) {
-                    toast("As palavras-passe não coincidem")
+                    toast(getString(R.string.user_form_err_mismatch))
                     return@setOnClickListener
                 }
-                send({ Backend.repo().criarUtilizador(id, pass, perfil, estufa) }, "Utilizador criado")
+                send({ Backend.repo().criarUtilizador(id, pass, perfil, estufa) }, getString(R.string.user_form_created))
             }
         }
 
         btnDelete.setOnClickListener {
             val id = editId ?: return@setOnClickListener
             if (id == Session.id) {
-                toast("A conta em sessão não pode ser eliminada.")
+                toast(getString(R.string.user_form_err_self_delete))
                 return@setOnClickListener
             }
             DeleteDialog.show(requireContext(), id) {
-                send({ Backend.repo().eliminarUtilizador(id) }, "Utilizador eliminado")
+                send({ Backend.repo().eliminarUtilizador(id) }, getString(R.string.user_form_deleted))
             }
         }
     }
@@ -125,7 +125,7 @@ class UserFormFragment : Fragment(R.layout.fragment_user_form) {
                 toast(okMsg)
                 parentFragmentManager.popBackStack()
             }
-            r.onFailure { toast(it.message ?: "Erro") }
+            r.onFailure { toast(it.message ?: getString(R.string.error_generic)) }
         }
     }
 

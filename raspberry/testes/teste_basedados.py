@@ -39,23 +39,28 @@ print("1. Criar a base de dados")  # Section 1: Database creation and idempotenc
 basedados.iniciar()  # Create tables and seed initial rows.
 basedados.iniciar()   # Calling a 2nd time must remain idempotent and not duplicate rows.
 verificar("ficheiro criado", os.path.exists(FICHEIRO_TESTE))  # Verify database file exists on disk.
-verificar("2 utilizadores iniciais", len(basedados.listar_utilizadores()) == 2)  # Verify seeded user count.
+verificar("3 utilizadores iniciais", len(basedados.listar_utilizadores()) == 3)  # Verify seeded user count (admin + 2 clients).
 
 print("2. Login")  # Section 2: Password hashing and authentication verification.
-verificar("ADM-001 / admin123 aceite", basedados.verificar_password("ADM-001", "admin123"))  # Valid credentials must pass.
-verificar("password errada recusada", not basedados.verificar_password("ADM-001", "errada"))  # Wrong password must fail.
+verificar("AGRIOT-SYSADMIN aceite", basedados.verificar_password("AGRIOT-SYSADMIN", "AgR!oT#2026$Adm1n%9xQ4zW"))  # Valid admin credentials must pass.
+verificar("PEDRO_PINTO aceite", basedados.verificar_password("PEDRO_PINTO", "P3dr0#Est1!9"))  # Valid Estufa #1 client credentials must pass.
+verificar("EDUARDO_JUNQUEIRA aceite", basedados.verificar_password("EDUARDO_JUNQUEIRA", "Edu@rd0#E2!7"))  # Valid Estufa #2 client credentials must pass.
+verificar("password errada recusada", not basedados.verificar_password("AGRIOT-SYSADMIN", "errada"))  # Wrong password must fail.
 verificar("utilizador inexistente recusado", not basedados.verificar_password("XPTO", "1234"))  # Unknown user ID must fail.
-verificar("ADM-001 é admin", basedados.obter_utilizador("ADM-001")["perfil"] == "admin")  # Verify admin role lookup.
+verificar("AGRIOT-SYSADMIN é admin", basedados.obter_utilizador("AGRIOT-SYSADMIN")["perfil"] == "admin")  # Verify admin role lookup.
+verificar("AGRIOT-SYSADMIN tem ambas as estufas", basedados.obter_utilizador("AGRIOT-SYSADMIN")["estufa"] == "Estufa #1, Estufa #2")  # Verify admin greenhouse assignment.
+verificar("PEDRO_PINTO está na Estufa #1", basedados.obter_utilizador("PEDRO_PINTO")["estufa"] == "Estufa #1")  # Verify Pedro's greenhouse assignment.
+verificar("EDUARDO_JUNQUEIRA está na Estufa #2", basedados.obter_utilizador("EDUARDO_JUNQUEIRA")["estufa"] == "Estufa #2")  # Verify Eduardo's greenhouse assignment.
 
 print("3. Gestão de utilizadores")  # Section 3: User CRUD lifecycle (create, duplicate check, edit, delete).
-verificar("criar CLI-009", basedados.criar_utilizador("CLI-009", "abc", "utilizador", "Estufa #1"))  # Create new test user.
-verificar("não deixa criar repetido", not basedados.criar_utilizador("CLI-009", "x", "utilizador", "Estufa #1"))  # Reject duplicate user ID.
-basedados.editar_utilizador("CLI-009", "utilizador", "Estufa #2", False, nova_password="nova")  # Update greenhouse, deactivate, and change password.
-u = basedados.obter_utilizador("CLI-009")  # Fetch updated user record.
+verificar("criar TESTE_USER", basedados.criar_utilizador("TESTE_USER", "abc", "utilizador", "Estufa #1"))  # Create new test user.
+verificar("não deixa criar repetido", not basedados.criar_utilizador("TESTE_USER", "x", "utilizador", "Estufa #1"))  # Reject duplicate user ID.
+basedados.editar_utilizador("TESTE_USER", "utilizador", "Estufa #2", False, nova_password="nova")  # Update greenhouse, deactivate, and change password.
+u = basedados.obter_utilizador("TESTE_USER")  # Fetch updated user record.
 verificar("editar estufa e desativar", u["estufa"] == "Estufa #2" and u["ativo"] is False)  # Confirm edits persisted.
-verificar("nova password funciona", basedados.verificar_password("CLI-009", "nova"))  # Confirm updated password hash works.
-basedados.eliminar_utilizador("CLI-009")  # Delete temporary test user.
-verificar("eliminar", basedados.obter_utilizador("CLI-009") is None)  # Confirm user no longer exists.
+verificar("nova password funciona", basedados.verificar_password("TESTE_USER", "nova"))  # Confirm updated password hash works.
+basedados.eliminar_utilizador("TESTE_USER")  # Delete temporary test user.
+verificar("eliminar", basedados.obter_utilizador("TESTE_USER") is None)  # Confirm user no longer exists.
 
 print("4. Atuadores e parâmetros")  # Section 4: Actuator command and parameter persistence.
 basedados.definir_atuador("luz", True)  # Turn light command ON.

@@ -41,6 +41,7 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
         chart.maxPoints = LiveHistTracker.MAX_POINTS
         chart.yMin = 5.0
         chart.yMax = 45.0
+        chart.zoomEnabled = true
         chip = v.findViewById(R.id.chipSimH)
         btnPausar = v.findViewById(R.id.btnPausarH)
         mComut = v.findViewById(R.id.hComut)
@@ -54,6 +55,7 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
         }
         v.findViewById<Button>(R.id.btnReporH).setOnClickListener {
             LiveHistTracker.reset()
+            chart.resetZoom()
             refresh()
             pollRealData()
         }
@@ -144,7 +146,7 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
                 runAsync({ Backend.repo().setHisterese(p) }) { res ->
                     if (!isAdded || view == null) return@runAsync
                     res.onFailure {
-                        Toast.makeText(requireContext(), it.message ?: "Erro ao guardar histerese", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), it.message ?: getString(R.string.hist_save_error), Toast.LENGTH_SHORT).show()
                     }
                     pollRealData()
                 }
@@ -168,12 +170,12 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
         mLigado.text = fmtPt(LiveHistTracker.tempoLigadoPercent(), 0) + " %"
         mAmpl.text = fmtPt(LiveHistTracker.amplitude(), 1) + " °C"
         chip.text = when {
-            LiveHistTracker.paused -> "Em pausa"
-            !LiveHistTracker.online -> "Offline"
-            !LiveHistTracker.histereseAtiva -> "Histerese OFF"
-            LiveHistTracker.releReal -> "Relé ligado"
-            else -> "Relé desligado"
+            LiveHistTracker.paused -> getString(R.string.in_pause)
+            !LiveHistTracker.online -> getString(R.string.offline)
+            !LiveHistTracker.histereseAtiva -> getString(R.string.hist_status_off)
+            LiveHistTracker.releReal -> getString(R.string.hist_status_relay_on)
+            else -> getString(R.string.hist_status_relay_off)
         }
-        btnPausar.text = if (LiveHistTracker.paused) "RETOMAR" else "PAUSAR"
+        btnPausar.text = if (LiveHistTracker.paused) getString(R.string.resume) else getString(R.string.pause)
     }
 }

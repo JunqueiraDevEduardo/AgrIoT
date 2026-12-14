@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_main)
         navIds.forEachIndexed { i, id -> findViewById<View>(id).setOnClickListener { selectTab(i) } }
+        refreshNavState()
         if (savedInstanceState == null) selectTab(0) else highlight(savedInstanceState.getInt("tab", 0))
     }
 
@@ -49,9 +50,29 @@ class MainActivity : AppCompatActivity() {
         outState.putInt("tab", current)
     }
 
+    fun refreshNavState() {
+        val hwOk = Session.hasHardwareConnected()
+        navIds.forEachIndexed { i, id ->
+            val item = findViewById<View>(id)
+            item.alpha = when (i) {
+                0 -> 1f
+                6 -> if (Session.admin) 1f else 0.4f
+                else -> if (hwOk) 1f else 0.4f
+            }
+        }
+    }
+
     fun selectTab(i: Int) {
         if (i == 6 && !Session.admin) {
-            Toast.makeText(this, "Apenas administradores têm acesso a esta área.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.msg_admin_only), Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (i in 1..5 && !Session.hasHardwareConnected()) {
+            Toast.makeText(
+                this,
+                getString(R.string.msg_no_hw_tab, Session.estufaAtiva),
+                Toast.LENGTH_LONG
+            ).show()
             return
         }
         val f: Fragment = when (i) {
@@ -109,8 +130,7 @@ object DeleteDialog {
             (ctx.resources.displayMetrics.widthPixels * 0.88).toInt(),
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        d.findViewById<TextView>(R.id.dlgMsg).text =
-            "O utilizador $id será removido permanentemente e perderá o acesso à estufa. Esta ação não pode ser revertida."
+        d.findViewById<TextView>(R.id.dlgMsg).text = ctx.getString(R.string.delete_dialog_msg, id)
         d.findViewById<View>(R.id.btnCancelar).setOnClickListener { d.dismiss() }
         d.findViewById<View>(R.id.btnEliminar).setOnClickListener {
             d.dismiss()

@@ -25,7 +25,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:fontFamily="sans-serif-condensed"
-        android:text="Eliminar utilizador?"
+        android:text="@string/delete_dialog_title"
         android:textColor="@color/text_primary"
         android:textSize="22sp"
         android:textStyle="bold" />
@@ -53,7 +53,7 @@
             android:layout_height="46dp"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:text="CANCELAR" />
+            android:text="@string/cancel_upper" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnEliminar"
@@ -63,6 +63,6 @@
             android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:background="@drawable/bg_button_red"
-            android:text="ELIMINAR" />
+            android:text="@string/delete_upper" />
     </LinearLayout>
 </LinearLayout>

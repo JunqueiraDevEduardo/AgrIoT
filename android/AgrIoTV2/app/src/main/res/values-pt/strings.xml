@@ -1,0 +1,226 @@
+<resources>
+    <string name="app_name">AgrIoT</string>
+
+    <!-- Navegação inferior -->
+    <string name="nav_home">Início</string>
+    <string name="nav_sensores">Sensores</string>
+    <string name="nav_atuadores">Atuadores</string>
+    <string name="nav_pid">PID</string>
+    <string name="nav_hist">Histerese</string>
+    <string name="nav_pwm">PWM</string>
+    <string name="nav_admin">Admin</string>
+
+    <!-- Comum -->
+    <string name="settings">Definições</string>
+    <string name="language">Idioma</string>
+    <string name="portuguese">Português</string>
+    <string name="english">Inglês</string>
+    <string name="pause">PAUSAR</string>
+    <string name="resume">RETOMAR</string>
+    <string name="reset">LIMPAR</string>
+    <string name="simulating">Tempo real</string>
+    <string name="in_pause">Em pausa</string>
+    <string name="offline">Offline</string>
+    <string name="hw_offline">HW Offline</string>
+    <string name="no_reading">Sem leitura</string>
+    <string name="unstable_reading">Instável / Sem leitura</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="cancel_upper">CANCELAR</string>
+    <string name="close">FECHAR</string>
+    <string name="copy">COPIAR</string>
+    <string name="share">PARTILHAR</string>
+    <string name="edit">EDITAR</string>
+    <string name="delete_upper">ELIMINAR</string>
+    <string name="error_generic">Erro</string>
+    <string name="zoom_hint">Pinça com 2 dedos para ampliar · Duplo toque para repor</string>
+
+    <!-- Login -->
+    <string name="login_lab_title">Laboratório de Mecatrónica LAMEC</string>
+    <string name="login_lab_subtitle">Estufa Inteligente de Pequena Dimensão</string>
+    <string name="login_title">Iniciar Sessão</string>
+    <string name="login_subtitle">Entre para controlar a sua estufa inteligente</string>
+    <string name="login_client_id">ID Cliente</string>
+    <string name="login_id_hint">Introduza o seu ID</string>
+    <string name="login_password">Palavra-passe</string>
+    <string name="login_show_password">Mostrar palavra-passe</string>
+    <string name="login_forgot">Esqueceste-te da password?</string>
+    <string name="login_forgot_toast">Contacte o administrador para repor a palavra-passe.</string>
+    <string name="login_btn">ENTRAR</string>
+    <string name="login_signing_in">A ENTRAR...</string>
+    <string name="login_fill_fields">Preencha o ID Cliente e a Palavra-passe</string>
+    <string name="login_error">Erro ao iniciar sessão</string>
+    <string name="server_title">Servidor</string>
+    <string name="server_config_title">Configuração do Servidor</string>
+    <string name="server_config_msg">Endereço IP do servidor Flask (Tailscale). Deixe vazio para repor o endereço por defeito.</string>
+    <string name="server_toast_prefix">Servidor: %1$s</string>
+
+    <!-- Início -->
+    <string name="home_logout">Terminar sessão</string>
+    <string name="home_greeting">Olá, %1$s</string>
+    <string name="home_temp_short">Temp.</string>
+    <string name="home_hum_short">Humidade</string>
+    <string name="home_soil_short">Solo</string>
+    <string name="home_tile_pwm">PWM Ventoinha</string>
+    <string name="home_estufa_1">Estufa #1</string>
+    <string name="home_estufa_2">Estufa #2</string>
+    <string name="home_no_hw_banner">%1$s: sem sensores nem atuadores ligados. Reservada para futura instalação — apenas a página inicial está disponível.</string>
+    <string name="msg_admin_only">Apenas administradores têm acesso a esta área.</string>
+    <string name="msg_no_hw_tab">%1$s: sem sensores nem atuadores ligados (reservada para futura instalação).</string>
+
+    <!-- Sensores -->
+    <string name="sensors_header">Dados Sensores</string>
+    <string name="sensors_temp">Temperatura</string>
+    <string name="sensors_air_hum">Humidade do ar</string>
+    <string name="sensors_soil_hum">Humidade do solo</string>
+    <string name="sensors_pressure">Pressão Atmosférica</string>
+    <string name="sensors_chart_title">Sensores e Atuadores · últimos 30 min</string>
+    <string name="sensors_axis_now">Agora</string>
+    <string name="sensors_normal">Normal</string>
+    <string name="sensors_normal_sea">Normal ao nível do mar</string>
+    <string name="sensors_low">Baixo</string>
+    <string name="sensors_high">Alto</string>
+    <string name="sensors_legend_temp">● Temp</string>
+    <string name="sensors_legend_air">● Hum. Ar</string>
+    <string name="sensors_legend_soil">● Solo</string>
+    <string name="sensors_legend_press">● Pressão</string>
+    <string name="sensors_legend_fan">┄ Ventoinha %</string>
+    <string name="sensors_legend_heater">┄ Aquecedor</string>
+    <string name="sensors_legend_light">┄ Luz</string>
+    <string name="sensors_footer_note">Temperatura, humidade do ar e pressão: BME280 (I²C). Humidade do solo: sensor capacitivo lido pelo ADS1115.</string>
+
+    <!-- Atuadores -->
+    <string name="actuators_header">Dados Atuadores</string>
+    <string name="actuators_light">Luz</string>
+    <string name="actuators_fan">Ventoinha</string>
+    <string name="actuators_pwm_reg">Regulação PWM (Rotações):</string>
+    <string name="actuators_pwm_card">PWM Ventoinha</string>
+    <string name="actuators_heater">Aquecedor</string>
+    <string name="actuators_pid">PID</string>
+    <string name="actuators_hist">Histerese</string>
+    <string name="state_on">Ligado</string>
+    <string name="state_off">Desligado</string>
+    <string name="act_hw_offline">Hardware offline</string>
+    <string name="act_blocked_pid">Bloqueado pelo PID</string>
+    <string name="act_pid_active">Ventoinha controlada pelo PID</string>
+    <string name="act_hist_active">Aquecedor controlado por histerese</string>
+    <string name="act_relay_on">relé ligado</string>
+    <string name="act_relay_off">relé desligado</string>
+    <string name="actuators_footer_note">Luz: LED · Ventoinha: PWM com PID (arrefece acima do setpoint) · Aquecedor: relé com histerese (liga abaixo de Tset − h, desliga em Tset). Com PID ou histerese ligados, o controlo manual fica bloqueado.</string>
+
+    <!-- PID -->
+    <string name="pid_header">Dados PID</string>
+    <string name="pid_chart_title">Resposta da temperatura da ventoinha</string>
+    <string name="pid_legend_temp">●  Temperatura</string>
+    <string name="pid_legend_sp">●  Setpoint</string>
+    <string name="pid_legend_out">●  Saída %</string>
+    <string name="pid_metric_temp">Temp. real</string>
+    <string name="pid_metric_pwm">Saída PWM</string>
+    <string name="pid_metric_err">Erro (T − Tset)</string>
+    <string name="parameters">Parâmetros</string>
+    <string name="pid_status_on">PID Ativo</string>
+    <string name="pid_status_off">PID Inativo</string>
+    <string name="pid_save_error">Erro ao guardar PID</string>
+    <string name="pid_note">Erro e = T − Tset. A ventoinha só atua quando T &gt; Tset (só consegue arrefecer). O setpoint é partilhado com a histerese.</string>
+
+    <!-- Histerese -->
+    <string name="hist_header">Dados Histerese</string>
+    <string name="hist_chart_title">Aquecimento com histerese (relé)</string>
+    <string name="hist_legend_relay">●  Relé</string>
+    <string name="hist_metric_switches">Comutações</string>
+    <string name="hist_metric_on_pct">Relé ligado</string>
+    <string name="hist_metric_amp">Amplitude</string>
+    <string name="hist_param_h">Histerese h</string>
+    <string name="hist_status_off">Histerese OFF</string>
+    <string name="hist_status_relay_on">Relé ligado</string>
+    <string name="hist_status_relay_off">Relé desligado</string>
+    <string name="hist_save_error">Erro ao guardar histerese</string>
+    <string name="hist_note">O relé liga quando T &lt; Tset − h e desliga quando T ≥ Tset; entre os dois valores mantém o estado (banda morta h) para evitar comutações rápidas. O setpoint é partilhado com o PID.</string>
+
+    <!-- PWM -->
+    <string name="pwm_header">Controlo PWM</string>
+    <string name="pwm_chart_title">Telemetria em Tempo Real (PWM e RPM)</string>
+    <string name="pwm_legend_pwm">●  PWM %</string>
+    <string name="pwm_legend_rpm">●  RPM</string>
+    <string name="pwm_metric_rpm">RPM Tacómetro</string>
+    <string name="pwm_metric_temp">Temp. Real</string>
+    <string name="pwm_metric_rate">Taxa Térmica</string>
+    <string name="pwm_card_title">Regulação de Rotações (Duty Cycle)</string>
+    <string name="pwm_card_subtitle">Ajuste manual PWM (gama nominal: 0–5000 RPM)</string>
+    <string name="pwm_selected_speed">Velocidade Selecionada:</string>
+    <string name="pwm_presets_label">Níveis rápidos pré-definidos:</string>
+    <string name="pwm_pid_warn_title">Controlo Automático PID Ativo</string>
+    <string name="pwm_pid_warn_msg">A rotação está a ser gerida pela malha PID. Para regular manualmente com PWM, desative o PID.</string>
+    <string name="pwm_btn_disable_pid">DESATIVAR PID E PASSAR A MANUAL</string>
+    <string name="pwm_pid_disabled_toast">PID desativado. Modo PWM manual ativo.</string>
+    <string name="pwm_set_error">Erro ao definir PWM</string>
+    <string name="pwm_specs_title">Especificações do Manual da Ventoinha PWM</string>
+    <string name="pwm_specs_body" formatted="false">• Gama nominal de velocidade: 0 – 5000 RPM (±10%), PWM a 25 kHz no GPIO12.\n• Curva de referência do manual: 0%→0 | 20%→~1050 | 40%→~2150 | 60%→~3250 | 80%→~4150 | 100%→~5000 RPM.\n• Tacómetro: GPIO13 com pull-up, 2 impulsos por rotação (leitura real em RPM).\n• Segurança: Proteção mútua com o aquecedor; duty passa a 0% se desligada ou offline.</string>
+
+    <!-- Admin & Relatórios -->
+    <string name="admin_header">Administrador</string>
+    <string name="admin_stat_users">Utilizadores</string>
+    <string name="admin_stat_active">Ativos</string>
+    <string name="admin_stat_admins">Admins</string>
+    <string name="admin_btn_add">ADICIONAR UTILIZADOR</string>
+    <string name="admin_report_title">Gerador de Relatórios PDF</string>
+    <string name="admin_report_subtitle">Auditoria, telemetria e logs de erros: Estufa #1 e #2</string>
+    <string name="admin_report_scope">Selecione o âmbito do relatório:</string>
+    <string name="admin_summary_temp">Temp. Atual</string>
+    <string name="admin_summary_pwm">Ventoinha PWM</string>
+    <string name="admin_btn_generate">GERAR PDF</string>
+    <string name="admin_btn_share">PARTILHAR PDF</string>
+    <string name="admin_btn_settings">DEFINIÇÕES (IDIOMA E SERVIDOR)</string>
+    <string name="admin_registered_users">Utilizadores registados</string>
+    <string name="admin_accounts_count">%1$d contas</string>
+    <string name="admin_search_hint">Pesquisar por ID...</string>
+    <string name="admin_role_admin">Administrador</string>
+    <string name="admin_role_user">Utilizador</string>
+    <string name="admin_status_active">Ativo</string>
+    <string name="admin_status_inactive">Inativo</string>
+    <string name="admin_scope_all">Todas as Estufas (Consolidado)</string>
+    <string name="admin_two_zones">2 Zonas</string>
+    <string name="admin_no_hw_short">Sem HW</string>
+    <string name="report_dialog_title">Relatório Técnico PDF AgrIoT</string>
+    <string name="report_open_pdf">ABRIR PDF</string>
+    <string name="report_share_pdf">PARTILHAR PDF</string>
+    <string name="report_generating">A gerar PDF técnico da %1$s...</string>
+    <string name="report_admin_only">Apenas administradores podem gerar relatórios PDF.</string>
+    <string name="report_error">Erro ao gerar relatório PDF</string>
+    <string name="report_no_pdf_viewer">Nenhum leitor de PDF instalado. Use Partilhar PDF.</string>
+    <string name="report_open_chooser">Abrir Relatório PDF</string>
+    <string name="report_share_chooser">Partilhar Relatório PDF</string>
+
+    <!-- Formulário de Utilizador e Diálogo de Eliminação -->
+    <string name="user_form_new_title">Novo Utilizador</string>
+    <string name="user_form_edit_title">Editar Utilizador</string>
+    <string name="user_form_back">‹  Voltar aos utilizadores</string>
+    <string name="user_form_card_title">Dados do utilizador</string>
+    <string name="user_form_mode_new">Novo registo</string>
+    <string name="user_form_mode_edit">Edição ativa</string>
+    <string name="user_form_pass_optional">Nova palavra-passe (opcional)</string>
+    <string name="user_form_pass_keep_hint">Deixar vazio para manter</string>
+    <string name="user_form_confirm_pass">Confirmar palavra-passe</string>
+    <string name="user_form_role">Perfil</string>
+    <string name="user_form_greenhouse">Estufa associada</string>
+    <string name="user_form_active_title">Conta ativa</string>
+    <string name="user_form_active_subtitle">Permite iniciar sessão na aplicação</string>
+    <string name="user_form_btn_create">+ CRIAR UTILIZADOR</string>
+    <string name="user_form_btn_save">GUARDAR ALTERAÇÕES</string>
+    <string name="user_form_btn_delete">ELIMINAR UTILIZADOR</string>
+    <string name="user_form_err_self_admin">Não pode remover o seu próprio acesso de administrador.</string>
+    <string name="user_form_err_self_delete">A conta em sessão não pode ser eliminada.</string>
+    <string name="user_form_err_required">Preencha o ID e a palavra-passe</string>
+    <string name="user_form_err_mismatch">As palavras-passe não coincidem</string>
+    <string name="user_form_saved">Alterações guardadas</string>
+    <string name="user_form_created">Utilizador criado</string>
+    <string name="user_form_deleted">Utilizador eliminado</string>
+    <string name="delete_dialog_title">Eliminar utilizador?</string>
+    <string name="delete_dialog_msg">O utilizador %1$s será removido permanentemente e perderá o acesso à estufa. Esta ação não pode ser revertida.</string>
+
+    <!-- Diálogo de Definições -->
+    <string name="settings_subtitle">Preferências e Idioma</string>
+    <string name="settings_lang_label">Idioma da Aplicação:</string>
+    <string name="settings_server_label">Endereço do Servidor (Flask / Tailscale):</string>
+    <string name="settings_save_apply">GUARDAR E APLICAR</string>
+</resources>

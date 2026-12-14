@@ -6,8 +6,8 @@ import android.content.res.Configuration
 import java.util.Locale
 
 /**
- * Gestor de idioma da aplicação (Português / English).
- * Persiste a preferência e atualiza a configuração de Locale do Android.
+ * App language manager (English by default, switchable to Portuguese).
+ * Persists user preference and updates Android Locale resources.
  */
 object LanguageManager {
     private const val PREFS_NAME = "agriot_settings"
@@ -15,14 +15,14 @@ object LanguageManager {
 
     fun getLanguage(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_LANG, "pt") ?: "pt"
+        return prefs.getString(KEY_LANG, "en") ?: "en"
     }
 
     fun isEnglish(context: Context): Boolean = getLanguage(context) == "en"
 
     fun initApp(context: Context) {
         val lang = getLanguage(context)
-        val locale = if (lang == "en") Locale.ENGLISH else Locale("pt", "PT")
+        val locale = if (lang == "pt") Locale("pt", "PT") else Locale.ENGLISH
         Locale.setDefault(locale)
     }
 
@@ -35,7 +35,7 @@ object LanguageManager {
 
     fun applyLanguage(context: Context): Context {
         val lang = getLanguage(context)
-        val locale = if (lang == "en") Locale.ENGLISH else Locale("pt", "PT")
+        val locale = if (lang == "pt") Locale("pt", "PT") else Locale.ENGLISH
         Locale.setDefault(locale)
         val config = Configuration(context.resources.configuration)
         config.setLocale(locale)

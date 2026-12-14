@@ -7,7 +7,7 @@
 
     <TextView
         style="@style/Header"
-        android:text="Dados Atuadores" />
+        android:text="@string/actuators_header" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -52,7 +52,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-condensed"
-                        android:text="Luz"
+                        android:text="@string/actuators_light"
                         android:textColor="@color/text_primary"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -62,7 +62,7 @@
                         style="@style/LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Desligada"
+                        android:text="@string/state_off"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -111,7 +111,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-condensed"
-                            android:text="Ventoinha"
+                            android:text="@string/actuators_fan"
                             android:textColor="@color/text_primary"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -121,7 +121,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Desligada"
+                            android:text="@string/state_off"
                             android:textSize="13sp" />
                     </LinearLayout>
 
@@ -157,7 +157,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Regulação PWM (Rotações):"
+                            android:text="@string/actuators_pwm_reg"
                             android:textSize="12sp" />
 
                         <TextView
@@ -216,7 +216,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-condensed"
-                        android:text="PWM Ventoinha"
+                        android:text="@string/actuators_pwm_card"
                         android:textColor="@color/text_primary"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -226,7 +226,7 @@
                         style="@style/LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Desligado"
+                        android:text="@string/state_off"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -270,7 +270,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-condensed"
-                        android:text="Aquecedor"
+                        android:text="@string/actuators_heater"
                         android:textColor="@color/text_primary"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -280,7 +280,7 @@
                         style="@style/LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Desligada"
+                        android:text="@string/state_off"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -334,7 +334,7 @@
                         style="@style/LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Desligada"
+                        android:text="@string/state_off"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -378,7 +378,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-condensed"
-                        android:text="Histerese"
+                        android:text="@string/actuators_hist"
                         android:textColor="@color/text_primary"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -388,7 +388,7 @@
                         style="@style/LabelSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Desligada"
+                        android:text="@string/state_off"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -405,7 +405,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:text="Luz: LED · Ventoinha: PWM com PID (arrefece acima do setpoint) · Aquecedor: relé com histerese (liga abaixo de Tset − h, desliga em Tset). Com o PID ou a histerese ligados, o respetivo atuador passa a ser automático."
+                android:text="@string/actuators_footer_note"
                 android:textColor="@color/text_on_green_soft"
                 android:textSize="11sp" />
         </LinearLayout>

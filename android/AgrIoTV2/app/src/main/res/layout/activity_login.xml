@@ -29,7 +29,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-condensed"
-                    android:text="Laboratório de Mecatrónica LAMEC"
+                    android:text="@string/login_lab_title"
                     android:textColor="@color/white"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -38,7 +38,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Estufa Inteligente de Pequena Dimensão"
+                    android:text="@string/login_lab_subtitle"
                     android:textColor="@color/text_on_green_soft"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -50,7 +50,7 @@
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:background="@android:color/transparent"
-                android:contentDescription="Definições"
+                android:contentDescription="@string/settings"
                 android:src="@drawable/ic_settings" />
         </RelativeLayout>
 
@@ -67,7 +67,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-condensed"
-                android:text="Iniciar Sessão"
+                android:text="@string/login_title"
                 android:textColor="@color/text_primary"
                 android:textSize="26sp"
                 android:textStyle="bold" />
@@ -77,7 +77,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:text="Entre para controlar a sua estufa inteligente"
+                android:text="@string/login_subtitle"
                 android:textSize="13sp" />
 
             <TextView
@@ -85,7 +85,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
-                android:text="ID Cliente"
+                android:text="@string/login_client_id"
                 android:textColor="@color/text_primary" />
 
             <EditText
@@ -95,7 +95,7 @@
                 android:background="@drawable/bg_input"
                 android:drawableStart="@drawable/ic_person"
                 android:drawablePadding="10dp"
-                android:hint="Introduza o seu ID"
+                android:hint="@string/login_id_hint"
                 android:importantForAutofill="no"
                 android:inputType="textCapCharacters"
                 android:maxLines="1"
@@ -109,7 +109,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:layout_marginBottom="6dp"
-                android:text="Palavra-passe"
+                android:text="@string/login_password"
                 android:textColor="@color/text_primary" />
 
             <FrameLayout
@@ -138,7 +138,7 @@
                     android:layout_gravity="end|center_vertical"
                     android:layout_marginEnd="4dp"
                     android:background="@android:color/transparent"
-                    android:contentDescription="Mostrar palavra-passe"
+                    android:contentDescription="@string/login_show_password"
                     android:src="@drawable/ic_eye" />
             </FrameLayout>
 
@@ -149,7 +149,7 @@
                 android:layout_gravity="end"
                 android:layout_marginTop="10dp"
                 android:padding="4dp"
-                android:text="Esqueceste-te da password?"
+                android:text="@string/login_forgot"
                 android:textColor="@color/green_primary"
                 android:textSize="12sp" />
 
@@ -157,7 +157,7 @@
                 android:id="@+id/btnEntrar"
                 style="@style/ButtonGreen"
                 android:layout_marginTop="10dp"
-                android:text="ENTRAR" />
+                android:text="@string/login_btn" />
         </LinearLayout>
 
         <View

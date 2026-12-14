@@ -21,13 +21,13 @@ import time  # Used for elapsed duration tracking and 2-second loop sleep.
 PASTA_RASPBERRY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # Resolve raspberry/ parent directory.
 sys.path.insert(0, os.path.join(PASTA_RASPBERRY, "sensores"))  # Add sensores/ folder so modules import directly.
 
-import bme280  # BME280 temperature, humidity, and pressure driver.
-import ADC_1115  # ADS1115 soil moisture ADC driver.
-import ventoinha  # PWM cooling fan and tachometer driver.
-import aquecimento  # Heater relay driver (kept OFF in this test).
-import led  # Status LED driver.
-import botao  # Push button driver.
-import oled  # SSD1306 multi-page OLED display driver.
+from sensores import bme280  # BME280 temperature, humidity, and pressure driver.
+from sensores import ADC_1115  # ADS1115 soil moisture ADC driver.
+from sensores import ventoinha  # PWM cooling fan and tachometer driver.
+from sensores import aquecimento  # Heater relay driver (kept OFF in this test).
+from sensores import led  # Status LED driver.
+from sensores import botao  # Push button driver.
+from sensores import oled  # SSD1306 multi-page OLED display driver.
 
 TS = 2  # Sampling and display update period in seconds.
 DURACAO = 60  # Total duration of the integration test in seconds.

@@ -134,11 +134,14 @@ object LiveHistTracker {
 }
 
 /**
- * Live telemetry history buffer for the PWM Fan screen.
- * Tracks real tachometer RPM, real PWM duty cycle, real BME280 temperature, and observed thermal rate (°C/min).
+ * Live telemetry history buffer for the PWM Fan screen (fan-model agnostic).
+ * Tracks real tachometer RPM (auto-scaled to any fan model), real PWM duty cycle,
+ * real BME280 temperature, and observed thermal rate (°C/min).
  */
 object LivePwmTracker {
     const val MAX_POINTS = 120
+    const val FAN_MANUAL_MAX_RPM = 5000  // Fan manual rated maximum speed (0..5000 RPM)
+    const val FAN_MANUAL_MIN_DUTY = 20.0 // Fan manual minimum start duty (~1050 RPM)
 
     var paused = false
     var online = false
@@ -150,6 +153,7 @@ object LivePwmTracker {
 
     val temps = ArrayList<Double>()
     val saidas = ArrayList<Double>()
+    val rpms = ArrayList<Double>()
     val setpoints = ArrayList<Double>()
     private val timestampsMs = ArrayList<Long>()
 
@@ -165,11 +169,13 @@ object LivePwmTracker {
         if (temps.size >= MAX_POINTS) {
             temps.removeAt(0)
             saidas.removeAt(0)
+            rpms.removeAt(0)
             setpoints.removeAt(0)
             timestampsMs.removeAt(0)
         }
         temps.add(s.temperatura)
         saidas.add(a.dutyReal)
+        rpms.add(a.rpm.toDouble())
         setpoints.add(Params.setpoint)
         timestampsMs.add(System.currentTimeMillis())
     }
@@ -177,10 +183,14 @@ object LivePwmTracker {
     fun reset() {
         temps.clear()
         saidas.clear()
+        rpms.clear()
         setpoints.clear()
         timestampsMs.clear()
         paused = false
     }
+
+    /** Fan manual RPM scale (0..5000 RPM per datasheet, auto-expanding if a faster fan exceeds 5000 RPM). */
+    fun maxObservedRpmScale(): Double = max(FAN_MANUAL_MAX_RPM.toDouble(), (rpms.maxOrNull() ?: 0.0) * 1.1)
 
     /** Observed temperature rate of change (°C/min) across the recent live readings. */
     fun taxaVariacao(): Double {
@@ -190,4 +200,51 @@ object LivePwmTracker {
         if (dtSec < 1.0) return 0.0
         return (temps.last() - temps[lookback]) / dtSec * 60.0
     }
+}
+
+/**
+ * Rolling 30-minute live telemetry buffer for the Sensors screen.
+ * Records all 4 sensors (temperature, air humidity, soil moisture, pressure) and
+ * all 3 actuators (fan PWM %, heater relay, LED) normalized to a shared 0..100 chart scale.
+ */
+object LiveSensors30mTracker {
+    private const val WINDOW_MS = 30L * 60L * 1000L // 30 minutes
+
+    private val timestamps = ArrayList<Long>()
+    val tempNorm = ArrayList<Double>()
+    val humArNorm = ArrayList<Double>()
+    val humSoloNorm = ArrayList<Double>()
+    val pressNorm = ArrayList<Double>()
+    val fanPwmNorm = ArrayList<Double>()
+    val heaterNorm = ArrayList<Double>()
+    val ledNorm = ArrayList<Double>()
+
+    fun record(s: Sensores, a: Atuadores) {
+        if (!s.online && !a.online) return
+        val now = System.currentTimeMillis()
+        timestamps.add(now)
+        tempNorm.add(if (s.temperaturaValida) (s.temperatura / 50.0 * 100.0).coerceIn(0.0, 100.0) else (tempNorm.lastOrNull() ?: 0.0))
+        humArNorm.add(if (s.temperaturaValida) s.humidadeAr.coerceIn(0.0, 100.0) else (humArNorm.lastOrNull() ?: 0.0))
+        humSoloNorm.add(if (s.humidadeSoloValida) s.humidadeSolo.coerceIn(0.0, 100.0) else (humSoloNorm.lastOrNull() ?: 0.0))
+        pressNorm.add(if (s.temperaturaValida) ((s.pressao - 950.0) / 100.0 * 100.0).coerceIn(0.0, 100.0) else (pressNorm.lastOrNull() ?: 50.0))
+        fanPwmNorm.add(a.dutyReal.coerceIn(0.0, 100.0))
+        heaterNorm.add(if (a.aquecedorReal) 85.0 else 5.0)
+        ledNorm.add(if (a.luzReal) 70.0 else 2.0)
+
+        // Trim entries older than 30 minutes
+        val cutoff = now - WINDOW_MS
+        while (timestamps.isNotEmpty() && timestamps.first() < cutoff) {
+            timestamps.removeAt(0)
+            tempNorm.removeAt(0)
+            humArNorm.removeAt(0)
+            humSoloNorm.removeAt(0)
+            pressNorm.removeAt(0)
+            fanPwmNorm.removeAt(0)
+            heaterNorm.removeAt(0)
+            ledNorm.removeAt(0)
+        }
+    }
+
+    fun seriesOrPair(list: List<Double>): List<Double> =
+        if (list.size == 1) listOf(list[0], list[0]) else list.toList()
 }

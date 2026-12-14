@@ -8,7 +8,7 @@
     <TextView
         android:id="@+id/formTitle"
         style="@style/Header"
-        android:text="Novo Utilizador" />
+        android:text="@string/user_form_new_title" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -26,7 +26,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:padding="4dp"
-                android:text="‹  Voltar aos utilizadores"
+                android:text="@string/user_form_back"
                 android:textColor="@color/text_on_green_soft"
                 android:textSize="13sp" />
 
@@ -48,7 +48,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="sans-serif-condensed"
-                        android:text="Dados do utilizador"
+                        android:text="@string/user_form_card_title"
                         android:textColor="@color/text_primary"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -58,7 +58,7 @@
                         style="@style/Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Novo registo" />
+                        android:text="@string/user_form_mode_new" />
                 </LinearLayout>
 
                 <TextView
@@ -67,7 +67,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:layout_marginBottom="6dp"
-                    android:text="ID Cliente"
+                    android:text="@string/login_client_id"
                     android:textColor="@color/text_primary" />
 
                 <EditText
@@ -77,7 +77,7 @@
                     android:background="@drawable/bg_input"
                     android:drawableStart="@drawable/ic_person"
                     android:drawablePadding="10dp"
-                    android:hint="Ex.: CLI-004"
+                    android:hint="Ex.: PEDRO_PINTO"
                     android:importantForAutofill="no"
                     android:inputType="textCapCharacters"
                     android:maxLines="1"
@@ -92,7 +92,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:layout_marginBottom="6dp"
-                    android:text="Palavra-passe"
+                    android:text="@string/login_password"
                     android:textColor="@color/text_primary" />
 
                 <FrameLayout
@@ -121,7 +121,7 @@
                         android:layout_gravity="end|center_vertical"
                         android:layout_marginEnd="4dp"
                         android:background="@android:color/transparent"
-                        android:contentDescription="Mostrar palavra-passe"
+                        android:contentDescription="@string/login_show_password"
                         android:src="@drawable/ic_eye" />
                 </FrameLayout>
                 <LinearLayout
@@ -137,7 +137,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:layout_marginBottom="6dp"
-                    android:text="Confirmar palavra-passe"
+                    android:text="@string/user_form_confirm_pass"
                     android:textColor="@color/text_primary" />
 
                 <FrameLayout
@@ -166,7 +166,7 @@
                         android:layout_gravity="end|center_vertical"
                         android:layout_marginEnd="4dp"
                         android:background="@android:color/transparent"
-                        android:contentDescription="Mostrar palavra-passe"
+                        android:contentDescription="@string/login_show_password"
                         android:src="@drawable/ic_eye" />
                 </FrameLayout>
                 </LinearLayout>
@@ -177,7 +177,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:layout_marginBottom="6dp"
-                    android:text="Perfil"
+                    android:text="@string/user_form_role"
                     android:textColor="@color/text_primary" />
 
                 <LinearLayout
@@ -193,7 +193,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/bg_button_green"
                         android:gravity="center"
-                        android:text="Utilizador"
+                        android:text="@string/admin_role_user"
                         android:textColor="@color/white"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -206,7 +206,7 @@
                         android:layout_weight="1"
                         android:background="@drawable/bg_input"
                         android:gravity="center"
-                        android:text="Administrador"
+                        android:text="@string/admin_role_admin"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -218,7 +218,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:layout_marginBottom="6dp"
-                    android:text="Estufa associada"
+                    android:text="@string/user_form_greenhouse"
                     android:textColor="@color/text_primary" />
 
                 <Spinner
@@ -244,7 +244,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Conta ativa"
+                            android:text="@string/user_form_active_title"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -253,7 +253,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Permite iniciar sessão na aplicação" />
+                            android:text="@string/user_form_active_subtitle" />
                     </LinearLayout>
 
                     <androidx.appcompat.widget.SwitchCompat
@@ -269,19 +269,19 @@
                     android:id="@+id/btnPrimary"
                     style="@style/ButtonGreen"
                     android:layout_marginTop="20dp"
-                    android:text="+ CRIAR UTILIZADOR" />
+                    android:text="@string/user_form_btn_create" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnCancel"
                     style="@style/ButtonOutline"
                     android:layout_marginTop="10dp"
-                    android:text="CANCELAR" />
+                    android:text="@string/cancel_upper" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnDeleteUser"
                     style="@style/ButtonDanger"
                     android:layout_marginTop="10dp"
-                    android:text="ELIMINAR UTILIZADOR" />
+                    android:text="@string/user_form_btn_delete" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

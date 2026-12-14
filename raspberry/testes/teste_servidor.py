@@ -64,15 +64,18 @@ r = cliente.post("/api/hardware/evento", json={"nivel": "INFO", "mensagem": "arr
 verificar("evento registado", basedados.ultimos_eventos(1)[0]["mensagem"] == "arranque concluído")  # Confirm event stored in SQLite.
 
 print("2. Login (como a app)")  # Section 2: Authentication and Bearer token issuance.
-r = cliente.post("/api/login", json={"id": "adm-001", "password": "errada"})  # Attempt login with wrong password.
+r = cliente.post("/api/login", json={"id": "agriot-sysadmin", "password": "errada"})  # Attempt login with wrong password.
 verificar("password errada -> 401", r.status_code == 401)  # Must return 401 Unauthorized.
 r = cliente.get("/api/sensores")  # Request protected route without Authorization header.
 verificar("sem token -> 401", r.status_code == 401)  # Must return 401 Unauthorized.
-r = cliente.post("/api/login", json={"id": "adm-001", "password": "admin123"})  # Login as admin using lowercase ID.
-verificar("login ADM-001 (minúsculas também)", r.status_code == 200 and "token" in r.json)  # Lowercase ID must normalize and return token.
+r = cliente.post("/api/login", json={"id": "agriot-sysadmin", "password": "AgR!oT#2026$Adm1n%9xQ4zW"})  # Login as admin using lowercase ID.
+verificar("login AGRIOT-SYSADMIN (minúsculas também)", r.status_code == 200 and "token" in r.json)  # Lowercase ID must normalize and return token.
 ADMIN = {"Authorization": "Bearer " + r.json["token"]}  # Save admin Authorization header.
-r = cliente.post("/api/login", json={"id": "CLI-001", "password": "1234"})  # Login as standard client user.
+r = cliente.post("/api/login", json={"id": "PEDRO_PINTO", "password": "P3dr0#Est1!9"})  # Login as Estufa #1 client user.
+verificar("login PEDRO_PINTO", r.status_code == 200 and "token" in r.json)  # Pedro login must succeed.
 CLIENTE = {"Authorization": "Bearer " + r.json["token"]}  # Save client Authorization header.
+r_edu = cliente.post("/api/login", json={"id": "EDUARDO_JUNQUEIRA", "password": "Edu@rd0#E2!7"})  # Login as Estufa #2 client user.
+verificar("login EDUARDO_JUNQUEIRA", r_edu.status_code == 200 and "token" in r_edu.json)  # Eduardo login must succeed.
 
 print("3. Sensores (campos que a app lê com getDouble)")  # Section 3: Sensor JSON contract expected by Android app.
 r = cliente.get("/api/sensores", headers=CLIENTE)  # Fetch live sensor snapshot.
@@ -123,15 +126,15 @@ verificar("o agriot.py recebe os parâmetros novos", r.json["parametros"]["kp"] 
 print("6. Utilizadores (admin)")  # Section 6: Admin-only user management routes and authorization.
 r = cliente.get("/api/utilizadores", headers=CLIENTE)  # Client attempts to list users.
 verificar("cliente não pode ver utilizadores (403)", r.status_code == 403)  # Must be forbidden for non-admin.
-r = cliente.post("/api/utilizadores", json={"id": "cli-002", "password": "x", "perfil": "utilizador",
-                                            "estufa": "Estufa #1"}, headers=ADMIN)  # Admin creates new user CLI-002.
-verificar("admin cria CLI-002", r.status_code == 201)  # Must return 201 Created.
-verificar("lista tem 3", len(cliente.get("/api/utilizadores", headers=ADMIN).json) == 3)  # Total user count must now be 3.
-r = cliente.put("/api/utilizadores/ADM-001", json={"perfil": "utilizador", "estufa": "Estufa #1",
-                                                   "ativo": True}, headers=ADMIN)  # Admin attempts self-demotion.
+r = cliente.post("/api/utilizadores", json={"id": "teste_user", "password": "x", "perfil": "utilizador",
+                                            "estufa": "Estufa #1"}, headers=ADMIN)  # Admin creates new user TESTE_USER.
+verificar("admin cria TESTE_USER", r.status_code == 201)  # Must return 201 Created.
+verificar("lista tem 4", len(cliente.get("/api/utilizadores", headers=ADMIN).json) == 4)  # Total user count must now be 4.
+r = cliente.put("/api/utilizadores/AGRIOT-SYSADMIN", json={"perfil": "utilizador", "estufa": "Estufa #1",
+                                                           "ativo": True}, headers=ADMIN)  # Admin attempts self-demotion.
 verificar("admin não pode tirar o próprio acesso (400)", r.status_code == 400)  # Self-demotion must be rejected with 400.
-r = cliente.delete("/api/utilizadores/CLI-002", headers=ADMIN)  # Admin deletes CLI-002.
-verificar("admin elimina CLI-002", r.status_code == 200)  # Deletion must succeed with 200 OK.
+r = cliente.delete("/api/utilizadores/TESTE_USER", headers=ADMIN)  # Admin deletes TESTE_USER.
+verificar("admin elimina TESTE_USER", r.status_code == 200)  # Deletion must succeed with 200 OK.
 
 print("7. Relatório (campos que a app lê)")  # Section 7: Admin greenhouse report schema and diagnostics.
 r = cliente.get("/api/relatorio/Estufa%20%231", headers=ADMIN)  # Request report for "Estufa #1".

@@ -51,7 +51,7 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
         for ((nome, sw, st) in rows) {
             sw.setOnCheckedChangeListener { _, checked ->
                 if (loading) return@setOnCheckedChangeListener
-                st.text = if (checked) "Ligado" else "Desligado"
+                st.text = if (checked) getString(R.string.state_on) else getString(R.string.state_off)
                 val work: () -> Unit = when (nome) {
                     "pwm", "ventoinha" -> {
                         val target = if (checked) (if (currentDuty > 0) currentDuty else 50.0) else 0.0
@@ -63,7 +63,7 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
                 }
                 runAsync(work) { r ->
                     if (!isAdded || view == null) return@runAsync
-                    r.onFailure { Toast.makeText(requireContext(), it.message ?: "Erro", Toast.LENGTH_SHORT).show() }
+                    r.onFailure { Toast.makeText(requireContext(), it.message ?: getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
                     load()
                 }
             }
@@ -87,7 +87,7 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
                 currentDuty = p.toDouble()
                 runAsync({ Backend.repo().setPwm(currentDuty, p > 0) }) { r ->
                     if (!isAdded || view == null) return@runAsync
-                    r.onFailure { Toast.makeText(requireContext(), it.message ?: "Erro", Toast.LENGTH_SHORT).show() }
+                    r.onFailure { Toast.makeText(requireContext(), it.message ?: getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
                     load()
                 }
             }
@@ -118,28 +118,29 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
                 val values = listOf(a.luz, ventLigada, pwmLigado, a.aquecedor, a.pid, a.histerese)
                 rows.forEachIndexed { i, row -> row.second.isChecked = values[i] }
 
-                val offlineSuffix = if (!a.online) " (HW offline)" else ""
-                fun onOff(b: Boolean) = (if (b) "Ligada" else "Desligada") + offlineSuffix
+                val offlineSuffix = if (!a.online) " (${getString(R.string.hw_offline)})" else ""
+                fun onOff(b: Boolean) = (if (b) getString(R.string.state_on) else getString(R.string.state_off)) + offlineSuffix
                 rows[0].third.text = onOff(a.luz)
                 rows[1].third.text = when {
-                    !a.online -> "Hardware offline"
+                    !a.online -> getString(R.string.act_hw_offline)
                     a.pid -> "PID · " + fmt(a.dutyReal, 0) + " % · " + a.rpm + " RPM"
-                    ventLigada -> "Ligada · " + fmt(a.dutyReal, 0) + " % · " + a.rpm + " RPM"
-                    else -> "Desligada"
+                    ventLigada -> getString(R.string.state_on) + " · " + fmt(a.dutyReal, 0) + " % · " + a.rpm + " RPM"
+                    else -> getString(R.string.state_off)
                 }
                 rows[2].third.text = when {
-                    !a.online -> "Hardware offline"
-                    a.pid -> "Bloqueado pelo PID"
-                    pwmLigado -> "Ligado · " + fmt(a.duty, 0) + " % · " + a.rpm + " RPM"
-                    else -> "Desligado"
+                    !a.online -> getString(R.string.act_hw_offline)
+                    a.pid -> getString(R.string.act_blocked_pid)
+                    pwmLigado -> getString(R.string.state_on) + " · " + fmt(a.duty, 0) + " % · " + a.rpm + " RPM"
+                    else -> getString(R.string.state_off)
                 }
                 rows[3].third.text = when {
-                    !a.online -> "Hardware offline"
-                    a.histerese -> "Histerese · " + (if (a.aquecedorReal) "relé ligado" else "relé desligado")
-                    else -> if (a.aquecedor) "Ligado" else "Desligado"
+                    !a.online -> getString(R.string.act_hw_offline)
+                    a.histerese -> getString(R.string.actuators_hist) + " · " +
+                        (if (a.aquecedorReal) getString(R.string.act_relay_on) else getString(R.string.act_relay_off))
+                    else -> if (a.aquecedor) getString(R.string.state_on) else getString(R.string.state_off)
                 }
-                rows[4].third.text = if (a.pid) "Ventoinha controlada pelo PID$offlineSuffix" else "Desligado$offlineSuffix"
-                rows[5].third.text = if (a.histerese) "Aquecedor controlado por histerese$offlineSuffix" else "Desligada$offlineSuffix"
+                rows[4].third.text = if (a.pid) getString(R.string.act_pid_active) + offlineSuffix else getString(R.string.state_off) + offlineSuffix
+                rows[5].third.text = if (a.histerese) getString(R.string.act_hist_active) + offlineSuffix else getString(R.string.state_off) + offlineSuffix
 
                 // Real PWM slider position and real measured tachometer RPM
                 if (!draggingPwm) {
@@ -161,7 +162,7 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
 
                 loading = false
             }
-            r.onFailure { Toast.makeText(requireContext(), it.message ?: "Erro", Toast.LENGTH_SHORT).show() }
+            r.onFailure { Toast.makeText(requireContext(), it.message ?: getString(R.string.error_generic), Toast.LENGTH_SHORT).show() }
         }
     }
 }

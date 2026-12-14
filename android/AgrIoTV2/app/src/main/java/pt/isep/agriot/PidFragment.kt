@@ -41,6 +41,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         chart.maxPoints = LivePidTracker.MAX_POINTS
         chart.yMin = 5.0
         chart.yMax = 45.0
+        chart.zoomEnabled = true
         chip = v.findViewById(R.id.chipSim)
         btnPausar = v.findViewById(R.id.btnPausar)
         mTemp = v.findViewById(R.id.mOvershoot)
@@ -54,6 +55,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         }
         v.findViewById<Button>(R.id.btnRepor).setOnClickListener {
             LivePidTracker.reset()
+            chart.resetZoom()
             refresh()
             pollRealData()
         }
@@ -150,7 +152,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
                 runAsync({ Backend.repo().setPid(p) }) { res ->
                     if (!isAdded || view == null) return@runAsync
                     res.onFailure {
-                        Toast.makeText(requireContext(), it.message ?: "Erro ao guardar PID", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), it.message ?: getString(R.string.pid_save_error), Toast.LENGTH_SHORT).show()
                     }
                     pollRealData()
                 }
@@ -182,11 +184,11 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         val err = LivePidTracker.currentError()
         mErro.text = if (LivePidTracker.online && err != null) fmtPt(err, 2) + " °C" else "-- °C"
         chip.text = when {
-            LivePidTracker.paused -> "Em pausa"
-            !LivePidTracker.online -> "Offline"
-            LivePidTracker.pidAtivo -> "PID Ativo"
-            else -> "PID Inativo"
+            LivePidTracker.paused -> getString(R.string.in_pause)
+            !LivePidTracker.online -> getString(R.string.offline)
+            LivePidTracker.pidAtivo -> getString(R.string.pid_status_on)
+            else -> getString(R.string.pid_status_off)
         }
-        btnPausar.text = if (LivePidTracker.paused) "RETOMAR" else "PAUSAR"
+        btnPausar.text = if (LivePidTracker.paused) getString(R.string.resume) else getString(R.string.pause)
     }
 }

@@ -1,24 +1,226 @@
 <resources>
     <string name="app_name">AgrIoT</string>
-    <string name="nav_home">Início</string>
-    <string name="nav_sensores">Sensores</string>
-    <string name="nav_atuadores">Atuadores</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_sensores">Sensors</string>
+    <string name="nav_atuadores">Actuators</string>
     <string name="nav_pid">PID</string>
-    <string name="nav_hist">Histerese</string>
+    <string name="nav_hist">Hysteresis</string>
     <string name="nav_pwm">PWM</string>
     <string name="nav_admin">Admin</string>
-    <string name="settings">Definições</string>
-    <string name="language">Idioma</string>
-    <string name="portuguese">Português</string>
-    <string name="english">Inglês</string>
-    <string name="pause">PAUSAR</string>
-    <string name="resume">RETOMAR</string>
-    <string name="reset">REPOR</string>
-    <string name="simulating">Tempo real</string>
-    <string name="in_pause">Em pausa</string>
-    <string name="save">Guardar</string>
-    <string name="cancel">Cancelar</string>
-    <string name="close">Fechar</string>
-    <string name="copy">Copiar</string>
-    <string name="share">Partilhar</string>
+
+    <!-- Common -->
+    <string name="settings">Settings</string>
+    <string name="language">Language</string>
+    <string name="portuguese">Portuguese</string>
+    <string name="english">English</string>
+    <string name="pause">PAUSE</string>
+    <string name="resume">RESUME</string>
+    <string name="reset">CLEAR</string>
+    <string name="simulating">Live</string>
+    <string name="in_pause">Paused</string>
+    <string name="offline">Offline</string>
+    <string name="hw_offline">HW Offline</string>
+    <string name="no_reading">No reading</string>
+    <string name="unstable_reading">Unstable / No reading</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="cancel_upper">CANCEL</string>
+    <string name="close">CLOSE</string>
+    <string name="copy">COPY</string>
+    <string name="share">SHARE</string>
+    <string name="edit">EDIT</string>
+    <string name="delete_upper">DELETE</string>
+    <string name="error_generic">Error</string>
+    <string name="zoom_hint">Pinch with 2 fingers to zoom · Double tap to reset</string>
+
+    <!-- Login -->
+    <string name="login_lab_title">Mechatronics Laboratory LAMEC</string>
+    <string name="login_lab_subtitle">Small-Scale Smart Greenhouse</string>
+    <string name="login_title">Sign In</string>
+    <string name="login_subtitle">Sign in to monitor and control your smart greenhouse</string>
+    <string name="login_client_id">Client ID</string>
+    <string name="login_id_hint">Enter your ID</string>
+    <string name="login_password">Password</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_forgot">Forgot your password?</string>
+    <string name="login_forgot_toast">Contact the administrator to reset your password.</string>
+    <string name="login_btn">SIGN IN</string>
+    <string name="login_signing_in">SIGNING IN...</string>
+    <string name="login_fill_fields">Please fill in Client ID and Password</string>
+    <string name="login_error">Error signing in</string>
+    <string name="server_title">Server</string>
+    <string name="server_config_title">Server Configuration</string>
+    <string name="server_config_msg">Flask server address (Tailscale). Leave empty to restore the default address.</string>
+    <string name="server_toast_prefix">Server: %1$s</string>
+
+    <!-- Home -->
+    <string name="home_logout">Sign out</string>
+    <string name="home_greeting">Hello, %1$s</string>
+    <string name="home_temp_short">Temp.</string>
+    <string name="home_hum_short">Humidity</string>
+    <string name="home_soil_short">Soil</string>
+    <string name="home_tile_pwm">PWM Fan</string>
+    <string name="home_estufa_1">Greenhouse #1</string>
+    <string name="home_estufa_2">Greenhouse #2</string>
+    <string name="home_no_hw_banner">%1$s: no sensors or actuators connected yet. Reserved for future installation — only the Home screen is available.</string>
+    <string name="msg_admin_only">Only administrators have access to this area.</string>
+    <string name="msg_no_hw_tab">%1$s: no sensors or actuators connected yet (reserved for future installation).</string>
+
+    <!-- Sensors -->
+    <string name="sensors_header">Sensor Data</string>
+    <string name="sensors_temp">Temperature</string>
+    <string name="sensors_air_hum">Air Humidity</string>
+    <string name="sensors_soil_hum">Soil Moisture</string>
+    <string name="sensors_pressure">Atmospheric Pressure</string>
+    <string name="sensors_chart_title">Sensors &amp; Actuators · last 30 min</string>
+    <string name="sensors_axis_now">Now</string>
+    <string name="sensors_normal">Normal</string>
+    <string name="sensors_normal_sea">Normal at sea level</string>
+    <string name="sensors_low">Low</string>
+    <string name="sensors_high">High</string>
+    <string name="sensors_legend_temp">● Temp</string>
+    <string name="sensors_legend_air">● Air Hum.</string>
+    <string name="sensors_legend_soil">● Soil</string>
+    <string name="sensors_legend_press">● Pressure</string>
+    <string name="sensors_legend_fan">┄ Fan %</string>
+    <string name="sensors_legend_heater">┄ Heater</string>
+    <string name="sensors_legend_light">┄ Light</string>
+    <string name="sensors_footer_note">Temperature, air humidity, and pressure: BME280 (I²C). Soil moisture: capacitive sensor read via ADS1115.</string>
+
+    <!-- Actuators -->
+    <string name="actuators_header">Actuator Controls</string>
+    <string name="actuators_light">Light</string>
+    <string name="actuators_fan">Cooling Fan</string>
+    <string name="actuators_pwm_reg">PWM Speed Regulation:</string>
+    <string name="actuators_pwm_card">PWM Fan Mode</string>
+    <string name="actuators_heater">Heater</string>
+    <string name="actuators_pid">PID</string>
+    <string name="actuators_hist">Hysteresis</string>
+    <string name="state_on">ON</string>
+    <string name="state_off">OFF</string>
+    <string name="act_hw_offline">Hardware offline</string>
+    <string name="act_blocked_pid">Locked by PID</string>
+    <string name="act_pid_active">Fan controlled by PID</string>
+    <string name="act_hist_active">Heater controlled by hysteresis</string>
+    <string name="act_relay_on">relay ON</string>
+    <string name="act_relay_off">relay OFF</string>
+    <string name="actuators_footer_note">Light: LED · Fan: PWM with PID (cools above setpoint) · Heater: relay with hysteresis (ON below Tset − h, OFF at Tset). Automatic loops lock manual switches.</string>
+
+    <!-- PID -->
+    <string name="pid_header">PID Control</string>
+    <string name="pid_chart_title">Fan Temperature Response (Live)</string>
+    <string name="pid_legend_temp">●  Temperature</string>
+    <string name="pid_legend_sp">●  Setpoint</string>
+    <string name="pid_legend_out">●  Output %</string>
+    <string name="pid_metric_temp">Live Temp</string>
+    <string name="pid_metric_pwm">PWM Output</string>
+    <string name="pid_metric_err">Error (T − Tset)</string>
+    <string name="parameters">Parameters</string>
+    <string name="pid_status_on">PID Active</string>
+    <string name="pid_status_off">PID Inactive</string>
+    <string name="pid_save_error">Error saving PID parameters</string>
+    <string name="pid_note">Error e = T − Tset. The fan only acts when T &gt; Tset (cooling only). Setpoint is shared with hysteresis.</string>
+
+    <!-- Hysteresis -->
+    <string name="hist_header">Hysteresis Control</string>
+    <string name="hist_chart_title">Hysteresis Heating (Relay)</string>
+    <string name="hist_legend_relay">●  Relay</string>
+    <string name="hist_metric_switches">Switches</string>
+    <string name="hist_metric_on_pct">Relay ON</string>
+    <string name="hist_metric_amp">Amplitude</string>
+    <string name="hist_param_h">Hysteresis h</string>
+    <string name="hist_status_off">Hysteresis OFF</string>
+    <string name="hist_status_relay_on">Relay ON</string>
+    <string name="hist_status_relay_off">Relay OFF</string>
+    <string name="hist_save_error">Error saving hysteresis parameters</string>
+    <string name="hist_note">Relay turns ON when T &lt; Tset − h and OFF when T ≥ Tset; inside the deadband h it keeps its previous state to avoid rapid switching. Setpoint is shared with PID.</string>
+
+    <!-- PWM -->
+    <string name="pwm_header">PWM Fan Control</string>
+    <string name="pwm_chart_title">Live Fan Telemetry (PWM &amp; RPM)</string>
+    <string name="pwm_legend_pwm">●  PWM %</string>
+    <string name="pwm_legend_rpm">●  RPM</string>
+    <string name="pwm_metric_rpm">Tachometer RPM</string>
+    <string name="pwm_metric_temp">Live Temp</string>
+    <string name="pwm_metric_rate">Thermal Rate</string>
+    <string name="pwm_card_title">Speed Regulation (Duty Cycle)</string>
+    <string name="pwm_card_subtitle">Manual PWM adjustment (rated range: 0–5000 RPM)</string>
+    <string name="pwm_selected_speed">Selected Speed:</string>
+    <string name="pwm_presets_label">Quick speed presets:</string>
+    <string name="pwm_pid_warn_title">Automatic PID Control Active</string>
+    <string name="pwm_pid_warn_msg">Fan speed is currently managed by the PID loop. Disable PID to set manual PWM.</string>
+    <string name="pwm_btn_disable_pid">DISABLE PID &amp; SWITCH TO MANUAL</string>
+    <string name="pwm_pid_disabled_toast">PID disabled. Manual PWM mode active.</string>
+    <string name="pwm_set_error">Error setting PWM</string>
+    <string name="pwm_specs_title">PWM Fan Manual Specifications</string>
+    <string name="pwm_specs_body" formatted="false">• Operating speed range: 0 – 5000 RPM (±10%), 25 kHz PWM on GPIO12.\n• Datasheet reference curve: 0%→0 | 20%→~1050 | 40%→~2150 | 60%→~3250 | 80%→~4150 | 100%→~5000 RPM.\n• Tachometer: GPIO13 with pull-up, 2 pulses per revolution (live measured RPM).\n• Safety: Mutual exclusion with heater relay; duty resets to 0% when stopped or offline.</string>
+
+    <!-- Admin & Reports -->
+    <string name="admin_header">Administrator</string>
+    <string name="admin_stat_users">Users</string>
+    <string name="admin_stat_active">Active</string>
+    <string name="admin_stat_admins">Admins</string>
+    <string name="admin_btn_add">ADD USER</string>
+    <string name="admin_report_title">PDF Report Generator</string>
+    <string name="admin_report_subtitle">Audit, telemetry &amp; error logs: Greenhouse #1 and #2</string>
+    <string name="admin_report_scope">Select report scope:</string>
+    <string name="admin_summary_temp">Current Temp</string>
+    <string name="admin_summary_pwm">PWM Fan</string>
+    <string name="admin_btn_generate">GENERATE PDF</string>
+    <string name="admin_btn_share">SHARE PDF</string>
+    <string name="admin_btn_settings">SETTINGS (LANGUAGE &amp; SERVER)</string>
+    <string name="admin_registered_users">Registered users</string>
+    <string name="admin_accounts_count">%1$d accounts</string>
+    <string name="admin_search_hint">Search by ID...</string>
+    <string name="admin_role_admin">Administrator</string>
+    <string name="admin_role_user">User</string>
+    <string name="admin_status_active">Active</string>
+    <string name="admin_status_inactive">Inactive</string>
+    <string name="admin_scope_all">All Greenhouses (Consolidated)</string>
+    <string name="admin_two_zones">2 Zones</string>
+    <string name="admin_no_hw_short">No HW</string>
+    <string name="report_dialog_title">AgrIoT Technical PDF Report</string>
+    <string name="report_open_pdf">OPEN PDF</string>
+    <string name="report_share_pdf">SHARE PDF</string>
+    <string name="report_generating">Generating technical PDF for %1$s...</string>
+    <string name="report_admin_only">Only administrators can generate PDF reports.</string>
+    <string name="report_error">Error generating PDF report</string>
+    <string name="report_no_pdf_viewer">No PDF viewer installed. Use Share PDF instead.</string>
+    <string name="report_open_chooser">Open PDF Report</string>
+    <string name="report_share_chooser">Share PDF Report</string>
+
+    <!-- User Form & Delete Dialog -->
+    <string name="user_form_new_title">New User</string>
+    <string name="user_form_edit_title">Edit User</string>
+    <string name="user_form_back">‹  Back to users</string>
+    <string name="user_form_card_title">User Details</string>
+    <string name="user_form_mode_new">New account</string>
+    <string name="user_form_mode_edit">Editing active</string>
+    <string name="user_form_pass_optional">New password (optional)</string>
+    <string name="user_form_pass_keep_hint">Leave empty to keep current</string>
+    <string name="user_form_confirm_pass">Confirm password</string>
+    <string name="user_form_role">Role</string>
+    <string name="user_form_greenhouse">Assigned greenhouse</string>
+    <string name="user_form_active_title">Active account</string>
+    <string name="user_form_active_subtitle">Allows signing in to the application</string>
+    <string name="user_form_btn_create">+ CREATE USER</string>
+    <string name="user_form_btn_save">SAVE CHANGES</string>
+    <string name="user_form_btn_delete">DELETE USER</string>
+    <string name="user_form_err_self_admin">You cannot remove your own administrator access.</string>
+    <string name="user_form_err_self_delete">The currently signed-in account cannot be deleted.</string>
+    <string name="user_form_err_required">Please fill in the ID and password</string>
+    <string name="user_form_err_mismatch">Passwords do not match</string>
+    <string name="user_form_saved">Changes saved</string>
+    <string name="user_form_created">User created</string>
+    <string name="user_form_deleted">User deleted</string>
+    <string name="delete_dialog_title">Delete user?</string>
+    <string name="delete_dialog_msg">User %1$s will be permanently removed and will lose access to the greenhouse. This action cannot be undone.</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_subtitle">Preferences &amp; Language</string>
+    <string name="settings_lang_label">App Language:</string>
+    <string name="settings_server_label">Server Address (Flask / Tailscale):</string>
+    <string name="settings_save_apply">SAVE AND APPLY</string>
 </resources>

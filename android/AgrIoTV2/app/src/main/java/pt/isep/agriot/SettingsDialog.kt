@@ -66,24 +66,19 @@ object SettingsDialog {
                 setPadding(48, 32, 48, 32)
             }
             AlertDialog.Builder(activity)
-                .setTitle(if (selectedLang == "en") "Server Configuration" else "Configuração do Servidor")
-                .setMessage(
-                    if (selectedLang == "en")
-                        "Flask server IP (Tailscale). Leave empty to restore the default address."
-                    else
-                        "Endereço IP do servidor Flask (Tailscale). Deixe vazio para repor o endereço por defeito."
-                )
+                .setTitle(activity.getString(R.string.server_config_title))
+                .setMessage(activity.getString(R.string.server_config_msg))
                 .setView(et)
-                .setPositiveButton(if (selectedLang == "en") "Save" else "Guardar") { _, _ ->
+                .setPositiveButton(activity.getString(R.string.save)) { _, _ ->
                     Backend.url = et.text.toString()
                     updateServerDisplay()
                     Toast.makeText(
                         activity,
-                        (if (selectedLang == "en") "Server: " else "Servidor: ") + Backend.url,
+                        activity.getString(R.string.server_toast_prefix, Backend.url),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
-                .setNegativeButton(if (selectedLang == "en") "Cancel" else "Cancelar", null)
+                .setNegativeButton(activity.getString(R.string.cancel), null)
                 .show()
         }
 

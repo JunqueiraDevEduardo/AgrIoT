@@ -32,7 +32,7 @@ class LoginActivity : AppCompatActivity() {
         wireEye(etPass, findViewById<ImageButton>(R.id.eyePass))
 
         findViewById<TextView>(R.id.tvForgot).setOnClickListener {
-            Toast.makeText(this, "Contacte o administrador para repor a palavra-passe.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.login_forgot_toast), Toast.LENGTH_LONG).show()
         }
 
         // Long press on logo: configure the Flask server address (Tailscale / LAN)
@@ -45,24 +45,25 @@ class LoginActivity : AppCompatActivity() {
             val id = etId.text.toString().trim()
             val pass = etPass.text.toString()
             if (id.isEmpty() || pass.isEmpty()) {
-                Toast.makeText(this, "Preencha o ID Cliente e a Palavra-passe", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.login_fill_fields), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             btn.isEnabled = false
-            btn.text = "A ENTRAR..."
+            btn.text = getString(R.string.login_signing_in)
             runAsync({ Backend.repo().login(id, pass) }) { r ->
                 btn.isEnabled = true
-                btn.text = "ENTRAR"
+                btn.text = getString(R.string.login_btn)
                 r.onSuccess { u ->
                     Session.id = u.id
                     Session.nome = u.nome
                     Session.estufa = u.estufa
                     Session.admin = u.perfil == "admin"
+                    Session.initEstufaAtiva()
                     startActivity(Intent(this, MainActivity::class.java))
                     finish()
                 }
                 r.onFailure {
-                    Toast.makeText(this, it.message ?: "Erro ao iniciar sessão", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, it.message ?: getString(R.string.login_error), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -75,18 +76,18 @@ class LoginActivity : AppCompatActivity() {
             setPadding(48, 32, 48, 32)
         }
         AlertDialog.Builder(this)
-            .setTitle("Servidor")
-            .setMessage("Endereço do servidor Flask (Tailscale). Deixe vazio para repor o endereço por defeito.")
+            .setTitle(getString(R.string.server_title))
+            .setMessage(getString(R.string.server_config_msg))
             .setView(et)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(getString(R.string.save)) { _, _ ->
                 Backend.url = et.text.toString()
                 Toast.makeText(
                     this,
-                    "Servidor: ${Backend.url}",
+                    getString(R.string.server_toast_prefix, Backend.url),
                     Toast.LENGTH_SHORT
                 ).show()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(getString(R.string.cancel), null)
             .show()
     }
 }

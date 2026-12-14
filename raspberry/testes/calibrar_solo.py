@@ -16,7 +16,7 @@ import time  # Used for inter-sample delays and water stabilization wait.
 
 PASTA_RASPBERRY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # Resolve parent raspberry/ directory.
 sys.path.insert(0, os.path.join(PASTA_RASPBERRY, "sensores"))  # Allow direct import of modules inside sensores/.
-import ADC_1115  # Import the ADS1115 ADC driver module.
+from sensores import ADC_1115  # Import the ADS1115 ADC driver module.
 
 AMOSTRAS = 50  # Number of voltage samples averaged for each calibration point (dry and wet).
 

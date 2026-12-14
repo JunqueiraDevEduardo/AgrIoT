@@ -20,7 +20,7 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="@android:color/transparent"
-            android:contentDescription="Definições"
+            android:contentDescription="@string/settings"
             android:src="@drawable/ic_settings" />
 
         <TextView
@@ -40,7 +40,7 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:background="@android:color/transparent"
-            android:contentDescription="Terminar sessão"
+            android:contentDescription="@string/home_logout"
             android:src="@drawable/ic_logout" />
     </LinearLayout>
 
@@ -78,7 +78,61 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="●  Estufa #1 · Online" />
+                    android:text=""
+                    android:visibility="gone" />
+
+                <!-- Greenhouse switcher (visible only for Admin / multi-greenhouse accounts) -->
+                <LinearLayout
+                    android:id="@+id/layoutEstufaSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/btnSwitchEstufa1"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_button_green"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="@string/home_estufa_1"
+                        android:textColor="@color/white"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnSwitchEstufa2"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="@string/home_estufa_2"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Notice banner when selected greenhouse has no hardware connected (Estufa #2) -->
+                <TextView
+                    android:id="@+id/tvNoHardwareNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_chip_warn"
+                    android:padding="10dp"
+                    android:text="Estufa #2: sem sensores nem atuadores ligados (reservada para futura instalação)."
+                    android:textColor="@color/chip_warn_text"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -124,7 +178,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Temp."
+                            android:text="@string/home_temp_short"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -167,7 +221,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Humidade"
+                            android:text="@string/home_hum_short"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -209,7 +263,7 @@
                             style="@style/LabelSmall"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Solo"
+                            android:text="@string/home_soil_short"
                             android:textSize="10sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -251,7 +305,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="Sensores"
+                            android:text="@string/nav_sensores"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -278,7 +332,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="Atuadores"
+                            android:text="@string/nav_atuadores"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -339,7 +393,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="Histerese"
+                            android:text="@string/nav_hist"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -399,7 +453,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="PWM Ventoinha"
+                            android:text="@string/home_tile_pwm"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp" />
                     </LinearLayout>
