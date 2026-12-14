@@ -7,21 +7,31 @@ import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
 import kotlin.js.Date
 
-/** Top-level tabs available in the 100% Kotlin AgrIoT Web Console. */
-enum class AppTab(val i18nKey: String, val requiresHardware: Boolean, val adminOnly: Boolean) {
-    HOME("nav_home", false, false),
-    SENSORS("nav_sensors", true, false),
-    ACTUATORS("nav_actuators", true, false),
-    CONTROL("nav_control", true, false),
-    ANALYTICS("nav_analytics", true, false),
-    LOGS("nav_logs", false, false),
-    SICOC("nav_sicoc", false, false),
-    ADMIN("nav_admin", false, true)
+/**
+ * Exact screen destinations matching MainActivity's 7 bottom navigation tabs plus the
+ * 3 back-stack Software Suite screens (Analytics, Logs, SICOC Studio).
+ */
+enum class AppTab(
+    val requiresHardware: Boolean,
+    val adminOnly: Boolean,
+    val inBottomNav: Boolean
+) {
+    HOME(false, false, true),
+    SENSORS(true, false, true),
+    ACTUATORS(true, false, true),
+    PID(true, false, true),
+    HYSTERESIS(true, false, true),
+    PWM(true, false, true),
+    ADMIN(false, true, true),
+    ANALYTICS(true, false, false),
+    LOGS(false, false, false),
+    SICOC(false, false, false)
 }
 
 /**
- * Reactive single-source-of-truth state controller for the AgrIoT Kotlin/JS Web Console.
- * Polls live 2-second hardware telemetry from raspberry/servidor.py with zero simulations.
+ * Reactive state & navigation controller for the 100% Kotlin AgrIoT Web Console.
+ * Mirrors MainActivity.kt visually (green rounded header, 7-tab bottom navigation bar,
+ * Software Suite back-stack, live 1 s clock, and 2 s live Raspberry Pi polling).
  */
 class AppState(private val root: HTMLElement) {
     var session: UserSession? = null
@@ -42,6 +52,7 @@ class AppState(private val root: HTMLElement) {
 
     var logFilter: String = "ALL"
     var logSearch: String = ""
+    var userSearch: String = ""
 
     var znGainK: Double = 0.25
     var znTau: Double = 120.0
@@ -51,6 +62,7 @@ class AppState(private val root: HTMLElement) {
     var errorMessage: String? = null
     var toastMessage: String? = null
     var lastPingMs: Int = 0
+    var showSettings: Boolean = false
     var showDiagnostics: Boolean = false
     var activeReport: AdminReport? = null
 
@@ -58,23 +70,32 @@ class AppState(private val root: HTMLElement) {
     private var clockHandle: Int? = null
     private var logsHandle: Int? = null
 
-    /** Boots the clock timer and renders the initial Login screen. */
+    /** Formats current time exactly like Android HomeFragment (`HH:MM:SS  DD/MM/YY`). */
+    private fun formatAndroidClock(): String {
+        val d = Date()
+        fun pad(n: Int): String = if (n < 10) "0$n" else "$n"
+        val hh = pad(d.getHours())
+        val mm = pad(d.getMinutes())
+        val ss = pad(d.getSeconds())
+        val dd = pad(d.getDate())
+        val mo = pad(d.getMonth() + 1)
+        val yy = pad(d.getFullYear() % 100)
+        return "$hh:$mm:$ss  $dd/$mo/$yy"
+    }
+
+    /** Installs styles, starts the 1-second Home clock, and renders the Login screen. */
     fun start() {
         ThemeStyles.install()
         clockHandle = window.setInterval({
-            val el = document.getElementById("live-clock")
-            if (el != null) {
-                val now = Date()
-                el.textContent = "🕒 ${now.toLocaleDateString()} ${now.toLocaleTimeString()}"
-            }
+            val el = document.getElementById("android-clock")
+            if (el != null) el.textContent = formatAndroidClock()
         }, 1000)
         render()
     }
 
-    /** Authenticates the user against POST /api/login and starts live 2 s polling. */
     fun performLogin(url: String, userId: String, password: String) {
         if (userId.isBlank() || password.isBlank()) {
-            errorMessage = "Please enter both Account ID and Password."
+            errorMessage = if (I18n.current == I18n.Lang.PT) "Preenche ID e palavra-passe." else "Please enter Account ID and Password."
             render()
             return
         }
@@ -99,12 +120,12 @@ class AppState(private val root: HTMLElement) {
         })
     }
 
-    /** Ends the authenticated session and stops all background polling intervals. */
     fun logout() {
         stopPolling()
         session = null
         activeReport = null
         showDiagnostics = false
+        showSettings = false
         errorMessage = null
         toastMessage = null
         liveBuffer.clear()
@@ -130,9 +151,7 @@ class AppState(private val root: HTMLElement) {
     fun switchGreenhouse(gh: String) {
         val s = session ?: return
         session = s.copy(activeGreenhouse = gh)
-        if (!session!!.hasHardware && activeTab.requiresHardware) {
-            activeTab = AppTab.HOME
-        }
+        if (!session!!.hasHardware && activeTab.requiresHardware) activeTab = AppTab.HOME
         render()
     }
 
@@ -191,29 +210,17 @@ class AppState(private val root: HTMLElement) {
 
     fun refreshHistory() {
         val tok = session?.token ?: return
-        ApiClient.getHistory(tok, 240, { rows ->
-            historyRows = rows
-            render()
-        }, { err, code -> handleApiError(err, code) })
+        ApiClient.getHistory(tok, 240, { historyRows = it; render() }, { err, code -> handleApiError(err, code) })
     }
 
     fun refreshEvents() {
         val tok = session?.token ?: return
-        ApiClient.getEvents(tok, 120, { logs ->
-            eventLogs = logs
-            render()
-        }, { err, code -> handleApiError(err, code) })
+        ApiClient.getEvents(tok, 120, { eventLogs = it; render() }, { err, code -> handleApiError(err, code) })
     }
 
-    fun setLogFilter(lvl: String) {
-        logFilter = lvl
-        render()
-    }
-
-    fun setLogSearch(query: String) {
-        logSearch = query
-        render()
-    }
+    fun setLogFilter(lvl: String) { logFilter = lvl; render() }
+    fun setLogSearch(q: String) { logSearch = q; render() }
+    fun setUserSearch(q: String) { userSearch = q; render() }
 
     fun updateZnInputs(k: Double, tau: Double, td: Double) {
         znGainK = k.coerceAtLeast(0.05)
@@ -225,16 +232,13 @@ class AppState(private val root: HTMLElement) {
     fun refreshUsers() {
         val tok = session?.token ?: return
         if (session?.isAdmin != true) return
-        ApiClient.getUsers(tok, { list ->
-            users = list
-            render()
-        }, { err, code -> handleApiError(err, code) })
+        ApiClient.getUsers(tok, { users = it; render() }, { err, code -> handleApiError(err, code) })
     }
 
     fun createUser(id: String, name: String, pwd: String, role: String, gh: String) {
         val tok = session?.token ?: return
         if (id.isBlank() || name.isBlank() || pwd.length < 4) {
-            errorMessage = "Account ID, Display Name, and Password are required."
+            errorMessage = "Account ID, Name, and Password are required."
             render()
             return
         }
@@ -247,9 +251,7 @@ class AppState(private val root: HTMLElement) {
 
     fun toggleUser(user: UserRecord) {
         val tok = session?.token ?: return
-        ApiClient.toggleUserActive(tok, user, !user.ativo, {
-            refreshUsers()
-        }, { err, code -> handleApiError(err, code) })
+        ApiClient.toggleUserActive(tok, user, !user.ativo, { refreshUsers() }, { err, code -> handleApiError(err, code) })
     }
 
     fun deleteUser(uid: String) {
@@ -266,28 +268,19 @@ class AppState(private val root: HTMLElement) {
         ApiClient.getAdminReport(s.token, s.activeGreenhouse, { rep ->
             activeReport = rep
             showDiagnostics = false
+            showSettings = false
             render()
         }, { err, code -> handleApiError(err, code) })
     }
 
-    fun openDiagnostics() {
-        showDiagnostics = true
-        activeReport = null
-        render()
-    }
-
-    fun closeModal() {
-        showDiagnostics = false
-        activeReport = null
-        render()
-    }
+    fun openSettings() { showSettings = true; showDiagnostics = false; activeReport = null; render() }
+    fun openDiagnostics() { showDiagnostics = true; showSettings = false; activeReport = null; render() }
+    fun closeModal() { showSettings = false; showDiagnostics = false; activeReport = null; render() }
 
     private fun startPolling() {
         stopPolling()
         pollHandle = window.setInterval({ pollLiveOnce() }, 2000)
-        logsHandle = window.setInterval({
-            if (activeTab == AppTab.LOGS) refreshEvents()
-        }, 4000)
+        logsHandle = window.setInterval({ if (activeTab == AppTab.LOGS) refreshEvents() }, 4000)
     }
 
     private fun stopPolling() {
@@ -307,7 +300,6 @@ class AppState(private val root: HTMLElement) {
         if (session?.isAdmin == true) refreshUsers()
     }
 
-    /** Executes one live 2-second poll cycle of /api/sensores and /api/atuadores. */
     private fun pollLiveOnce() {
         val s = session ?: return
         if (!s.hasHardware) return
@@ -331,20 +323,12 @@ class AppState(private val root: HTMLElement) {
                         hysteresisH = histConfig.h
                     )
                 )
-                // Avoid re-rendering while the user is actively typing in forms or inspecting a modal.
-                if (activeTab !in listOf(AppTab.CONTROL, AppTab.ADMIN, AppTab.SICOC) && !showDiagnostics && activeReport == null) {
+                // Avoid interrupting slider drags, form typing, or open modals.
+                if (activeTab in listOf(AppTab.HOME, AppTab.SENSORS, AppTab.ACTUATORS) && !showSettings && !showDiagnostics && activeReport == null) {
                     render()
-                } else {
-                    updateStatusPillsOnly()
                 }
             }, { err, code -> handleApiError(err, code) })
         }, { err, code -> handleApiError(err, code) })
-    }
-
-    private fun updateStatusPillsOnly() {
-        val pill = document.getElementById("hw-pill") ?: return
-        pill.className = if (sensors.online) "pill pill-online" else "pill pill-offline"
-        pill.textContent = if (sensors.online) "● ${I18n.t("online")}" else "● ${I18n.t("offline")}"
     }
 
     private fun handleApiError(msg: String, statusCode: Int) {
@@ -358,60 +342,94 @@ class AppState(private val root: HTMLElement) {
         render()
     }
 
-    /** Renders the full reactive shell (Topbar, Tabs, Active Content View, and Modal layer). */
+    private fun tabHeaderTitle(tab: AppTab): String {
+        val pt = I18n.current == I18n.Lang.PT
+        return when (tab) {
+            AppTab.HOME -> formatAndroidClock()
+            AppTab.SENSORS -> if (pt) "Dados Sensores" else "Sensors"
+            AppTab.ACTUATORS -> if (pt) "Dados Atuadores" else "Actuators"
+            AppTab.PID -> if (pt) "Controlador PID" else "SICOC PID"
+            AppTab.HYSTERESIS -> if (pt) "Histerese" else "Hysteresis"
+            AppTab.PWM -> "PWM Fan"
+            AppTab.ADMIN -> if (pt) "Administrador" else "Administrator"
+            AppTab.ANALYTICS -> I18n.t("nav_analytics")
+            AppTab.LOGS -> I18n.t("nav_logs")
+            AppTab.SICOC -> I18n.t("nav_sicoc")
+        }
+    }
+
+    private fun bottomNavItem(tab: AppTab, label: String, iconFn: (String) -> String, s: UserSession): String {
+        val active = tab == activeTab
+        val disabled = tab.requiresHardware && !s.hasHardware
+        val color = if (active) "#2E7D3A" else "#8A948C"
+        return """
+            <button class="nav-item ${if (active) "active" else ""}" data-tab="${tab.name}" ${if (disabled) "disabled" else ""}>
+              <span class="nav-pill">${iconFn(color)}</span>
+              <span>$label</span>
+            </button>
+        """.trimIndent()
+    }
+
+    /** Renders the exact Android App frame (rounded green header, scrollable content, pinned 7-tab bottom bar). */
     fun render() {
         val s = session
         if (s == null) {
-            DashboardViews.renderLogin(this, root)
+            root.innerHTML = """<div class="app-frame" id="login-frame"></div><div id="modal-layer"></div>"""
+            val frame = document.getElementById("login-frame") as? HTMLElement ?: return
+            DashboardViews.renderLogin(this, frame)
+            (document.getElementById("modal-layer") as? HTMLElement)?.let { SoftwareSuiteViews.renderModal(this, it) }
             return
         }
 
-        val now = Date()
-        val tabsHtml = AppTab.entries.filter { !it.adminOnly || s.isAdmin }.joinToString("") { tab ->
-            val activeCls = if (tab == activeTab) " active" else ""
-            val disabled = if (tab.requiresHardware && !s.hasHardware) "disabled" else ""
-            """<button class="tab-btn$activeCls" data-tab="${tab.name}" $disabled>${DashboardViews.esc(I18n.t(tab.i18nKey))}</button>"""
+        val pt = I18n.current == I18n.Lang.PT
+        val leftBtn = if (!activeTab.inBottomNav) {
+            """<button id="btn-back" class="icon-btn">${AppIcons.back("#FFFFFF", 20)}</button>"""
+        } else {
+            """<button id="btn-settings" class="icon-btn">${AppIcons.settings("#FFFFFF", 20)}</button>"""
+        }
+        val titleEl = if (activeTab == AppTab.HOME) {
+            """<div id="android-clock" class="header-clock">${DashboardViews.esc(formatAndroidClock())}</div>"""
+        } else {
+            """<div class="header-title">${DashboardViews.esc(tabHeaderTitle(activeTab))}</div>"""
         }
 
-        val errBanner = errorMessage?.let { """<div class="banner-err">⚠️ ${DashboardViews.esc(it)}</div>""" } ?: ""
-        val okBanner = toastMessage?.let { """<div class="banner-ok">✅ ${DashboardViews.esc(it)}</div>""" } ?: ""
+        val navHtml = buildString {
+            append(bottomNavItem(AppTab.HOME, if (pt) "Início" else "Home", { AppIcons.navHome(it, 19) }, s))
+            append(bottomNavItem(AppTab.SENSORS, if (pt) "Sensores" else "Sensors", { AppIcons.navSensors(it, 19) }, s))
+            append(bottomNavItem(AppTab.ACTUATORS, if (pt) "Atuadores" else "Actuators", { AppIcons.navActuators(it, 19) }, s))
+            append(bottomNavItem(AppTab.PID, "PID", { AppIcons.navPid(it, 19) }, s))
+            append(bottomNavItem(AppTab.HYSTERESIS, if (pt) "Histerese" else "Hyst.", { AppIcons.navHist(it, 19) }, s))
+            append(bottomNavItem(AppTab.PWM, "PWM", { AppIcons.navPwm(it, 19) }, s))
+            if (s.isAdmin) append(bottomNavItem(AppTab.ADMIN, "Admin", { AppIcons.navAdmin(it, 19) }, s))
+        }
+
+        val errBanner = errorMessage?.let { """<div class="banner-err">${DashboardViews.esc(it)}</div>""" } ?: ""
+        val okBanner = toastMessage?.let { """<div class="banner-ok">${DashboardViews.esc(it)}</div>""" } ?: ""
 
         root.innerHTML = """
-            <div class="shell">
-              <div class="topbar">
-                <div>
-                  <div class="brand-title">🌱 ${DashboardViews.esc(I18n.t("app_title"))}</div>
-                  <div class="brand-sub">${DashboardViews.esc(I18n.t("app_subtitle"))}</div>
-                </div>
-                <div class="topbar-right">
-                  <span class="pill pill-live">${DashboardViews.esc(I18n.t("live_badge"))}</span>
-                  <span id="hw-pill" class="pill ${if (sensors.online) "pill-online" else "pill-offline"}">
-                    ● ${DashboardViews.esc(if (sensors.online) I18n.t("online") else I18n.t("offline"))}
-                  </span>
-                  <span id="live-clock" class="pill pill-clock">🕒 ${now.toLocaleDateString()} ${now.toLocaleTimeString()}</span>
-                  <button id="btn-lang" class="btn btn-ghost">${I18n.current.label}</button>
-                  <button id="btn-logout" class="btn btn-ghost">${DashboardViews.esc(I18n.t("logout"))}</button>
-                </div>
+            <div class="app-frame">
+              <div class="app-header">
+                $leftBtn
+                $titleEl
+                <button id="btn-logout" class="icon-btn" title="${DashboardViews.esc(I18n.t("logout"))}">${AppIcons.logout("#FFFFFF", 20)}</button>
               </div>
-
-              <div class="nav-tabs">$tabsHtml</div>
-              $errBanner
-              $okBanner
-              <div id="tab-content"></div>
-              <div class="safety-footer">${DashboardViews.esc(I18n.t("safety_note"))}</div>
+              <div class="app-scroll">
+                $errBanner
+                $okBanner
+                <div id="tab-content"></div>
+              </div>
+              <div class="bottom-nav">$navHtml</div>
             </div>
             <div id="modal-layer"></div>
         """.trimIndent()
 
-        document.getElementById("btn-lang")?.addEventListener("click", {
-            I18n.toggle()
-            render()
-        })
+        document.getElementById("btn-back")?.addEventListener("click", { selectTab(AppTab.HOME) })
+        document.getElementById("btn-settings")?.addEventListener("click", { openSettings() })
         document.getElementById("btn-logout")?.addEventListener("click", { logout() })
 
-        val tabBtns = document.querySelectorAll("button[data-tab]")
-        for (i in 0 until tabBtns.length) {
-            val b = tabBtns.item(i) as? HTMLElement ?: continue
+        val navBtns = document.querySelectorAll("button[data-tab]")
+        for (i in 0 until navBtns.length) {
+            val b = navBtns.item(i) as? HTMLElement ?: continue
             val name = b.getAttribute("data-tab") ?: continue
             b.addEventListener("click", { selectTab(AppTab.valueOf(name)) })
         }
@@ -422,18 +440,17 @@ class AppState(private val root: HTMLElement) {
                 AppTab.HOME -> DashboardViews.renderHome(this, content)
                 AppTab.SENSORS -> DashboardViews.renderSensors(this, content)
                 AppTab.ACTUATORS -> DashboardViews.renderActuators(this, content)
-                AppTab.CONTROL -> DashboardViews.renderControl(this, content)
+                AppTab.PID -> DashboardViews.renderPid(this, content)
+                AppTab.HYSTERESIS -> DashboardViews.renderHysteresis(this, content)
+                AppTab.PWM -> DashboardViews.renderPwm(this, content)
+                AppTab.ADMIN -> SoftwareSuiteViews.renderAdmin(this, content)
                 AppTab.ANALYTICS -> SoftwareSuiteViews.renderAnalytics(this, content)
                 AppTab.LOGS -> SoftwareSuiteViews.renderLogs(this, content)
                 AppTab.SICOC -> SoftwareSuiteViews.renderSicocStudio(this, content)
-                AppTab.ADMIN -> SoftwareSuiteViews.renderAdmin(this, content)
             }
         }
 
-        val modalLayer = document.getElementById("modal-layer") as? HTMLElement
-        if (modalLayer != null) {
-            SoftwareSuiteViews.renderModal(this, modalLayer)
-        }
+        (document.getElementById("modal-layer") as? HTMLElement)?.let { SoftwareSuiteViews.renderModal(this, it) }
     }
 }
 
@@ -443,11 +460,8 @@ fun main() {
         val root = document.getElementById("agriot-root") as? HTMLElement ?: return@addEventListener
         AppState(root).start()
     })
-    // Also boot immediately if DOMContentLoaded already fired before the script executed.
     if (document.readyState.toString() != "loading") {
         val root = document.getElementById("agriot-root") as? HTMLElement ?: return
-        if (root.childElementCount == 0) {
-            AppState(root).start()
-        }
+        if (root.childElementCount == 0) AppState(root).start()
     }
 }
