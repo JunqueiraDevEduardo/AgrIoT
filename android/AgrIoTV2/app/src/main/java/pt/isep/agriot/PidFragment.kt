@@ -78,6 +78,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         h.removeCallbacksAndMessages(null)
     }
 
+    /** Fetches initial SICOC PID parameters (`setpoint, kp, ki, kd, n`) from `GET /api/pid`. */
     private fun loadParams() {
         runAsync({ Backend.repo().pid() }) { r ->
             if (!isAdded || view == null) return@runAsync
@@ -93,6 +94,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         }
     }
 
+    /** Polls live sensors, actuators, and PID parameters every 2 seconds and records a chart point. */
     private fun pollRealData() {
         runAsync({
             val repo = Backend.repo()
@@ -121,6 +123,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         }
     }
 
+    /** Binds all 5 PID parameter sliders (`Setpoint`, `Kp`, `Ki`, `Kd`, `Filter N`) to [Params]. */
     private fun bindSliders() {
         val v = requireView()
         slider(v, R.id.sbSetpoint, R.id.tvSetpoint, Range(5.0, 0.5, 45.0), { Params.setpoint }, { Params.setpoint = it }) { fmt(it) + " °C" }
@@ -130,6 +133,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         slider(v, R.id.sbN, R.id.tvN, Range(1.0, 1.0, 30.0), { Params.n }, { Params.n = it }) { fmt(it, 0) }
     }
 
+    /** Configures a generic discrete-step SeekBar that commits changes via `PUT /api/pid` on release. */
     private fun slider(
         v: View, sbId: Int, tvId: Int, r: Range,
         get: () -> Double, set: (Double) -> Unit, format: (Double) -> String
@@ -169,6 +173,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         })
     }
 
+    /** Redraws the zoomable live chart, KPI boxes, status chip, and analytical SICOC summary card. */
     private fun refresh() {
         if (!isAdded || view == null) return
         val ctx = requireContext()
@@ -202,6 +207,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         updateSicocSummary()
     }
 
+    /** Recomputes and displays live analytical SICOC discrete parameters (`Ts, Ti, Td, Tt, ad, bd, C1, C2, C3`). */
     private fun updateSicocSummary() {
         if (!::tvSicocSummary.isInitialized) return
         val d = SicocPidMath.compute(Params.kp, Params.ki, Params.kd, Params.n)

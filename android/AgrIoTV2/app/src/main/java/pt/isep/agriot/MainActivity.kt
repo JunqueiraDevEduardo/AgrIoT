@@ -116,6 +116,11 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.beginTransaction().replace(R.id.container, f).addToBackStack(null).commit()
     }
 
+    /** Opens a software-suite tool screen (Analytics, Live Logs, SICOC Studio) onto the back stack. */
+    fun openSoftwareScreen(fragment: Fragment) {
+        supportFragmentManager.beginTransaction().replace(R.id.container, fragment).addToBackStack(null).commit()
+    }
+
     /** Clears active session credentials and returns to [LoginActivity] on a fresh task stack. */
     fun logout() {
         Session.clear()

@@ -20,17 +20,23 @@ import kotlin.math.roundToInt
  */
 class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
 
+    // Main-thread handler driving periodic 2.5-second actuator synchronization.
     private val h = Handler(Looper.getMainLooper())
+    // Guard flag preventing programmatic Switch updates from firing network mutations.
     private var loading = false
+    // Guard flag pausing background polling while the user is dragging the PWM slider.
     private var draggingPwm = false
+    // Ordered list of (backendKey, SwitchCompat, statusTextView) tuples for all 6 actuator/mode rows.
     private lateinit var rows: List<Triple<String, SwitchCompat, TextView>>
     private lateinit var swPwm: SwitchCompat
     private lateinit var stPwm: TextView
     private lateinit var sbVentoinhaPwm: SeekBar
     private lateinit var tvVentoinhaPwmVal: TextView
+    // Latest requested/applied PWM duty (%) and real tachometer RPM from GPIO13.
     private var currentDuty = 0.0
     private var lastRealRpm = 0
 
+    // Periodic refresh runnable synced with the Raspberry Pi backend.
     private val tick = object : Runnable {
         override fun run() {
             if (!draggingPwm) load()
@@ -111,6 +117,7 @@ class AtuadoresFragment : Fragment(R.layout.fragment_atuadores) {
         h.removeCallbacksAndMessages(null)
     }
 
+    /** Polls `GET /api/atuadores`, refreshes switches/labels/RPM, and locks manual controls under auto modes. */
     private fun load() {
         runAsync({ Backend.repo().atuadores() }) { r ->
             if (!isAdded || view == null) return@runAsync

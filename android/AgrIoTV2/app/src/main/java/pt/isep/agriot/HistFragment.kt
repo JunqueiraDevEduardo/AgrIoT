@@ -76,6 +76,7 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
         h.removeCallbacksAndMessages(null)
     }
 
+    /** Loads initial hysteresis setpoint and deadband `h` from `GET /api/histerese`. */
     private fun loadParams() {
         runAsync({ Backend.repo().histerese() }) { r ->
             if (!isAdded || view == null) return@runAsync
@@ -88,6 +89,7 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
         }
     }
 
+    /** Polls live BME280 temperature, GPIO17 relay state, and hysteresis bounds every 2 seconds. */
     private fun pollRealData() {
         runAsync({
             val repo = Backend.repo()
@@ -113,6 +115,7 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
         }
     }
 
+    /** Binds the shared Setpoint and Hysteresis deadband `h` sliders to [Params]. */
     private fun bindSliders() {
         val v = requireView()
         slider(v, R.id.sbSetpointH, R.id.tvSetpointH, Range(5.0, 0.5, 45.0), { Params.setpoint }, { Params.setpoint = it }) { fmt(it) + " °C" }
@@ -155,6 +158,7 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
         })
     }
 
+    /** Redraws the live zoomable chart (temperature, setpoint, Tset-h, relay transitions) and KPIs. */
     private fun refresh() {
         if (!isAdded || view == null) return
         val ctx = requireContext()

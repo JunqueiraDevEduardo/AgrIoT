@@ -50,11 +50,29 @@ data class Utilizador(
     val ativo: Boolean
 )
 
+/**
+ * Persisted system or hardware event log row returned by `/api/eventos` and `/api/relatorio`.
+ */
 data class EventoLog(
     val ts: Long,
     val origem: String,
     val nivel: String,
     val mensagem: String
+)
+
+/**
+ * Persisted sensor and actuator snapshot row returned by `/api/historico` (saved 1/min in SQLite).
+ */
+data class LeituraHistorico(
+    val ts: Long,
+    val temperatura: Double?,
+    val humidadeAr: Double?,
+    val humidadeSolo: Double?,
+    val pressao: Double?,
+    val ventoinhaDuty: Double?,
+    val ventoinhaRpm: Int?,
+    val aquecedor: Boolean,
+    val luz: Boolean
 )
 
 data class RelatorioEstufa(

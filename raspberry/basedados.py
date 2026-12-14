@@ -164,15 +164,13 @@ def verificar_password(uid, password):
 
 
 def listar_utilizadores(estufa=None):
-    # Return users as public dictionaries; the query depends on whether estufa was supplied.
+    # Return users as public dictionaries; when estufa is omitted, list every account.
     c = ligar()
     if estufa is None:
-        # As written, this searches for the literal substring "None" in estufa;
-        # it does not list all users when the argument is omitted.
-        linhas = c.execute("SELECT * FROM utilizadores WHERE estufa LIKE ? ORDER BY id", (f"%{estufa}%",)).fetchall()
+        linhas = c.execute("SELECT * FROM utilizadores ORDER BY id").fetchall()
     else:
-        # When a greenhouse is supplied, return only exact matches, ordered by user ID.
-        linhas = c.execute("SELECT * FROM utilizadores WHERE estufa=? ORDER BY id", (estufa,)).fetchall()
+        # Match users assigned to this greenhouse (supports multi-greenhouse strings like "Estufa #1, Estufa #2").
+        linhas = c.execute("SELECT * FROM utilizadores WHERE estufa LIKE ? ORDER BY id", (f"%{estufa}%",)).fetchall()
     # Release the database connection after fetching all matching rows.
     c.close()
     # Convert each SQLite row to the public user format.

@@ -38,7 +38,10 @@ from functools import wraps#decorator for route functions
 
 from flask import Flask, g, jsonify, request#import Flask and related functions for web server
 
-from raspberry import basedados#call to the database module for data storage and retrieval -basedados.py
+try:
+    import basedados#direct import when running python3 servidor.py or tests inside raspberry/
+except ImportError:
+    from raspberry import basedados#package import when running from repository root
 
 #Server constants & parameter safety limits:
 PORTA = 5000#HTTP port for the Flask server listen port
@@ -211,6 +214,28 @@ def sensores():
         humidade_solo_valida=solo_ok,
         online=hardware_online(),
     )
+
+
+@app.get("/api/historico")
+@requer_login()
+def get_historico():
+    # Returns recent persisted sensor+actuator snapshots from SQLite for the Android Analytics screen & CSV export.
+    try:
+        limite = max(1, min(200, int(request.args.get("limite", 60))))
+    except ValueError:
+        limite = 60
+    return jsonify(basedados.ultimas_leituras(limite))
+
+
+@app.get("/api/eventos")
+@requer_login()
+def get_eventos():
+    # Returns recent persisted system/hardware event logs from SQLite for the Android Live Logs Console.
+    try:
+        limite = max(1, min(200, int(request.args.get("limite", 80))))
+    except ValueError:
+        limite = 80
+    return jsonify(basedados.ultimos_eventos(limite))
 
 
 
@@ -550,6 +575,8 @@ def relatorio(estufa):
         alertas=alertas,
         # Per-device status and actual actuator diagnostics prepared above.
         diagnostico=diagnostico,
+        # Recent persisted system & hardware events for the technical PDF error-log table.
+        eventos=basedados.ultimos_eventos(100),
     )
 
 

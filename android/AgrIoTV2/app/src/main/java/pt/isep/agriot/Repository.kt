@@ -48,6 +48,8 @@ interface Repository {
     fun editarUtilizador(id: String, novaPassword: String?, perfil: String, estufa: String, ativo: Boolean)
     fun eliminarUtilizador(id: String)
     fun relatorio(estufa: String): RelatorioEstufa
+    fun historico(limite: Int = 60): List<LeituraHistorico>
+    fun eventos(limite: Int = 80): List<EventoLog>
 }
 
 /**
@@ -292,5 +294,36 @@ class RemoteRepository(base: String) : Repository {
             diagnosticoHardware = diagMap,
             eventos = eventos
         )
+    }
+
+    override fun historico(limite: Int): List<LeituraHistorico> {
+        val arr = JSONArray(call("GET", "/api/historico?limite=${limite.coerceIn(1, 200)}"))
+        return (0 until arr.length()).mapNotNull { idx ->
+            val obj = arr.optJSONObject(idx) ?: return@mapNotNull null
+            LeituraHistorico(
+                ts = obj.optLong("ts", 0L),
+                temperatura = if (obj.isNull("temperatura")) null else obj.optDouble("temperatura"),
+                humidadeAr = if (obj.isNull("humidade_ar")) null else obj.optDouble("humidade_ar"),
+                humidadeSolo = if (obj.isNull("humidade_solo")) null else obj.optDouble("humidade_solo"),
+                pressao = if (obj.isNull("pressao")) null else obj.optDouble("pressao"),
+                ventoinhaDuty = if (obj.isNull("ventoinha_duty")) null else obj.optDouble("ventoinha_duty"),
+                ventoinhaRpm = if (obj.isNull("ventoinha_rpm")) null else obj.optInt("ventoinha_rpm"),
+                aquecedor = obj.optInt("aquecedor", 0) != 0,
+                luz = obj.optInt("luz", 0) != 0
+            )
+        }
+    }
+
+    override fun eventos(limite: Int): List<EventoLog> {
+        val arr = JSONArray(call("GET", "/api/eventos?limite=${limite.coerceIn(1, 200)}"))
+        return (0 until arr.length()).mapNotNull { idx ->
+            val obj = arr.optJSONObject(idx) ?: return@mapNotNull null
+            EventoLog(
+                ts = obj.optLong("ts", 0L),
+                origem = obj.optString("origem", "sistema"),
+                nivel = obj.optString("nivel", "INFO"),
+                mensagem = obj.optString("mensagem", "")
+            )
+        }
     }
 }

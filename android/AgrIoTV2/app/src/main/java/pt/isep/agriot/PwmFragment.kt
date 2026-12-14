@@ -163,6 +163,7 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
         h.removeCallbacksAndMessages(null)
     }
 
+    /** Sends a manual PWM duty command (`0..100%`) to `PUT /api/atuadores/pwm` and reloads live RPM. */
     private fun applyPwm(duty: Double, ligado: Boolean) {
         val target = if (ligado) duty.coerceIn(0.0, 100.0) else 0.0
         selectedDuty = target
@@ -176,10 +177,12 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
         }
     }
 
+    /** Formats the slider header readout combining target duty % and real tachometer RPM. */
     private fun updateSliderLabel(d: Double, realRpm: Int) {
         tvSliderDutyDisplay.text = "${d.roundToInt()} % · $realRpm RPM"
     }
 
+    /** Redraws the zoomable PWM chart (real RPM, duty %, setpoint, temperature) and live metric cards. */
     private fun refreshChart() {
         if (!isAdded || view == null) return
         val ctx = requireContext()
@@ -216,6 +219,7 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
         btnPausarPwm.text = if (LivePwmTracker.paused) getString(R.string.resume) else getString(R.string.pause)
     }
 
+    /** Polls real sensors, actuators, and PID lock status every 2 seconds from `servidor.py`. */
     private fun loadTelemetry() {
         runAsync({
             val repo = Backend.repo()

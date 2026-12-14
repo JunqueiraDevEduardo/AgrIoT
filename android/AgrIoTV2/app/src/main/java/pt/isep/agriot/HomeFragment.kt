@@ -20,6 +20,7 @@ import java.util.Locale
  */
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
+    // Main-thread handler scheduling the 1 s digital clock and 3 s live KPI polling.
     private val h = Handler(Looper.getMainLooper())
     private lateinit var clock: TextView
     private lateinit var chip: TextView
@@ -32,12 +33,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private lateinit var btnSwitchEstufa2: TextView
     private lateinit var hwTiles: List<View>
 
+    // Updates the dashboard clock & calendar timestamp every second.
     private val tickClock = object : Runnable {
         override fun run() {
             clock.text = SimpleDateFormat("HH:mm:ss  dd/MM/yy", Locale("pt", "PT")).format(Date())
             h.postDelayed(this, 1000)
         }
     }
+
+    // Polls live mini sensor KPIs every 3 seconds when viewing a hardware-connected greenhouse.
     private val tickData = object : Runnable {
         override fun run() {
             if (Session.hasHardwareConnected()) {
@@ -84,6 +88,24 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             else Toast.makeText(requireContext(), getString(R.string.msg_admin_only), Toast.LENGTH_SHORT).show()
         }
 
+        // Software Suite tiles: Analytics, Live System Logs, SICOC Studio, and System Diagnostics.
+        v.findViewById<View>(R.id.tileAnalytics).setOnClickListener {
+            if (Session.hasHardwareConnected()) {
+                main.openSoftwareScreen(AnalyticsFragment())
+            } else {
+                Toast.makeText(requireContext(), getString(R.string.msg_no_hw_tab, Session.estufaAtiva), Toast.LENGTH_LONG).show()
+            }
+        }
+        v.findViewById<View>(R.id.tileLogs).setOnClickListener {
+            main.openSoftwareScreen(LogsFragment())
+        }
+        v.findViewById<View>(R.id.tileSicocLab).setOnClickListener {
+            main.openSoftwareScreen(SicocLabFragment())
+        }
+        v.findViewById<View>(R.id.tileSysInfo).setOnClickListener {
+            SystemInfoDialog.show(requireActivity())
+        }
+
         if (Session.canSwitchEstufa()) {
             layoutEstufaSwitch.visibility = View.VISIBLE
             btnSwitchEstufa1.setOnClickListener { selectActiveEstufa("Estufa #1") }
@@ -95,6 +117,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         applyGreenhouseState()
     }
 
+    /** Switches the active greenhouse view for multi-greenhouse / Admin accounts and refreshes tab locks. */
     private fun selectActiveEstufa(target: String) {
         if (Session.estufaAtiva == target) return
         Session.estufaAtiva = target
@@ -105,11 +128,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
+    /** Applies selected green pill or neutral inactive styling to a greenhouse toggle button. */
     private fun styleSwitchButton(tv: TextView, selected: Boolean) {
         tv.setBackgroundResource(if (selected) R.drawable.bg_button_green else R.drawable.bg_input)
         tv.setTextColor(ContextCompat.getColor(requireContext(), if (selected) R.color.white else R.color.text_secondary))
     }
 
+    /** Updates tile opacity, KPI placeholders, and the no-hardware notice banner for the active greenhouse. */
     private fun applyGreenhouseState() {
         val hwConnected = Session.hasHardwareConnected()
 
@@ -149,6 +174,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         h.removeCallbacksAndMessages(null)
     }
 
+    /** Fetches live BME280 + ADS1115 readings from `/api/sensores` and updates Home mini KPI cards. */
     private fun load() {
         if (!Session.hasHardwareConnected()) return
         runAsync({ Backend.repo().sensores() }) { r ->

@@ -123,6 +123,7 @@ def init_db():
               " humidade_solo REAL, pressao REAL)")
     c.execute("CREATE TABLE IF NOT EXISTS atuadores (nome TEXT PRIMARY KEY, estado INTEGER)")
     c.execute("CREATE TABLE IF NOT EXISTS parametros (nome TEXT PRIMARY KEY, valor REAL)")
+    c.execute("CREATE TABLE IF NOT EXISTS eventos (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, origem TEXT, nivel TEXT, mensagem TEXT)")
     if c.execute("SELECT COUNT(*) FROM utilizadores").fetchone()[0] == 0:
         for i, n, p, e, a, pw in [
             ("AGRIOT-SYSADMIN",    "Administrator",     "admin",      "Estufa #1, Estufa #2", 1, "AgR!oT#2026$Adm1n%9xQ4zW"),
@@ -202,6 +203,28 @@ def sensores():
     with lock:
         cur = dict(ultima)
     return jsonify(**cur, historico=[round(r["t"], 2) for r in rows] or [cur["temperatura"]] * 2)
+
+
+@app.get("/api/historico")
+@requer()
+def get_historico():
+    try:
+        limite = max(1, min(200, int(request.args.get("limite", 60))))
+    except ValueError:
+        limite = 60
+    rows = db().execute("SELECT * FROM leituras ORDER BY ts DESC LIMIT ?", (limite,)).fetchall()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.get("/api/eventos")
+@requer()
+def get_eventos():
+    try:
+        limite = max(1, min(200, int(request.args.get("limite", 80))))
+    except ValueError:
+        limite = 80
+    rows = db().execute("SELECT * FROM eventos ORDER BY id DESC LIMIT ?", (limite,)).fetchall()
+    return jsonify([dict(r) for r in rows])
 
 
 @app.get("/api/atuadores")
@@ -414,7 +437,8 @@ def get_relatorio(estufa):
         hist_h=cur_params["h"],
         utilizadores=utilizadores,
         alertas=alertas,
-        diagnostico=diag
+        diagnostico=diag,
+        eventos=[dict(r) for r in db().execute("SELECT * FROM eventos ORDER BY id DESC LIMIT 100").fetchall()]
     )
 
 

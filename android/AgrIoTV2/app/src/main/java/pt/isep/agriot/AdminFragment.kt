@@ -84,6 +84,7 @@ class AdminFragment : Fragment(R.layout.fragment_admin) {
         load()
     }
 
+    /** Loads all registered AgrIoT accounts from `GET /api/utilizadores` (Admin only). */
     private fun load() {
         runAsync({ Backend.repo().utilizadores() }) { r ->
             if (!isAdded || view == null) return@runAsync
@@ -96,6 +97,7 @@ class AdminFragment : Fragment(R.layout.fragment_admin) {
         }
     }
 
+    /** Builds a clean offline report snapshot for greenhouses with no physical hardware installed yet (`Estufa #2`). */
     private fun relatorioSemHardware(estufa: String, isEn: Boolean): RelatorioEstufa {
         val now = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss", java.util.Locale("pt", "PT")).format(java.util.Date())
         val uList = users.filter { it.estufa.contains(estufa, ignoreCase = true) }
@@ -141,6 +143,7 @@ class AdminFragment : Fragment(R.layout.fragment_admin) {
         )
     }
 
+    /** Refreshes the quick 3-KPI preview card for whichever greenhouse scope is selected in the Spinner. */
     private fun atualizarResumoRelatorio(estufa: String) {
         if (estufa.equals("Estufa #2", ignoreCase = true)) {
             tvResumoTemp.text = getString(R.string.admin_no_hw_short)
@@ -166,6 +169,7 @@ class AdminFragment : Fragment(R.layout.fragment_admin) {
         }
     }
 
+    /** Fetches live backend report data, renders a multi-page A4 PDF via [ReportPdfGenerator], and previews or shares it. */
     private fun gerarRelatorio(estufa: String, partilharDireto: Boolean) {
         if (!Session.admin) {
             Toast.makeText(requireContext(), getString(R.string.report_admin_only), Toast.LENGTH_SHORT).show()
@@ -237,6 +241,7 @@ class AdminFragment : Fragment(R.layout.fragment_admin) {
         }
     }
 
+    /** Displays the generated PDF report preview dialog with OPEN PDF and SHARE PDF actions. */
     private fun mostrarDialogRelatorio(estufa: String, pdf: ReportPdfGenerator.GeneratedPdf, preview: String) {
         val d = Dialog(requireContext())
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -270,6 +275,7 @@ class AdminFragment : Fragment(R.layout.fragment_admin) {
         d.show()
     }
 
+    /** Opens the generated A4 PDF file in an external PDF viewer using a secure [FileProvider] URI. */
     private fun abrirPdf(file: File) {
         val uri = FileProvider.getUriForFile(requireContext(), "${requireContext().packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -283,6 +289,7 @@ class AdminFragment : Fragment(R.layout.fragment_admin) {
         }
     }
 
+    /** Shares the generated A4 PDF file (`application/pdf`) via Android Sharesheet. */
     private fun partilharPdf(estufa: String, file: File) {
         val uri = FileProvider.getUriForFile(requireContext(), "${requireContext().packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -294,6 +301,7 @@ class AdminFragment : Fragment(R.layout.fragment_admin) {
         startActivity(Intent.createChooser(intent, getString(R.string.report_share_chooser)))
     }
 
+    /** Filters registered users by search query and inflates account cards with edit/delete actions. */
     private fun render() {
         val v = view ?: return
         v.findViewById<TextView>(R.id.statTotal).text = users.size.toString()

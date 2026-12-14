@@ -19,8 +19,11 @@ import androidx.fragment.app.Fragment
  */
 class SensoresFragment : Fragment(R.layout.fragment_sensores) {
 
+    // Main-thread handler scheduling periodic 3-second sensor and actuator polls.
     private val h = Handler(Looper.getMainLooper())
+    // Pinch-to-zoom 30-minute multi-series telemetry chart.
     private lateinit var chart: LineChartView
+    // Periodic polling runnable while this Fragment is resumed.
     private val tick = object : Runnable {
         override fun run() {
             load()
@@ -50,6 +53,7 @@ class SensoresFragment : Fragment(R.layout.fragment_sensores) {
         h.removeCallbacksAndMessages(null)
     }
 
+    /** Updates a sensor range status chip (`Normal`, `Low`, or `High`) with green/amber styling. */
     private fun setChip(id: Int, value: Double, min: Double, max: Double, normalText: String = getString(R.string.sensors_normal)) {
         val tv = requireView().findViewById<TextView>(id)
         val ok = value in min..max
@@ -58,6 +62,7 @@ class SensoresFragment : Fragment(R.layout.fragment_sensores) {
         tv.setTextColor(ContextCompat.getColor(requireContext(), if (ok) R.color.chip_green_text else R.color.chip_warn_text))
     }
 
+    /** Displays an amber warning chip when a sensor reading is offline or unstable. */
     private fun setChipInvalid(id: Int, label: String) {
         val tv = requireView().findViewById<TextView>(id)
         tv.text = label
@@ -65,6 +70,7 @@ class SensoresFragment : Fragment(R.layout.fragment_sensores) {
         tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.chip_warn_text))
     }
 
+    /** Plots all 4 normalized sensors (solid) and 3 actuators (dashed) over the rolling 30-minute window. */
     private fun renderMultiSeriesChart() {
         if (!isAdded || view == null) return
         val ctx = requireContext()
@@ -82,6 +88,7 @@ class SensoresFragment : Fragment(R.layout.fragment_sensores) {
         chart.setData(series)
     }
 
+    /** Fetches live sensors & actuators from `servidor.py`, updates value cards, and records a 30-min point. */
     private fun load() {
         runAsync({
             val repo = Backend.repo()
