@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2937"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="arrOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C2410C"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D"/>
+    </marker>
+  </defs>
+
+  <!-- Crisp Light Engineering Canvas -->
+  <rect width="1120" height="560" rx="14" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="1.5"/>
+
+  <!-- Header Bar -->
+  <rect x="0" y="0" width="1120" height="58" rx="14" fill="#0F291E"/>
+  <rect x="0" y="44" width="1120" height="14" fill="#0F291E"/>
+  <text x="28" y="30" fill="#FFFFFF" font-size="18" font-weight="700">AgrIoT R3 — Closed-Loop Digital Climate Control Architecture (Ts = 2.0 s)</text>
+  <text x="28" y="48" fill="#A7F3D0" font-size="11.5" font-weight="500">SICOC Practical Discrete PID Cooling (GPIO12, 25 kHz PWM) + Asymmetric Hysteresis Heating (GPIO17 Relay) + Safety Interlocks</text>
+
+  <!-- Left Input Block: BME280 + Setpoint -->
+  <rect x="24" y="84" width="196" height="118" rx="10" fill="#F0FDF4" stroke="#15803D" stroke-width="1.8"/>
+  <text x="122" y="106" text-anchor="middle" fill="#14532D" font-size="13" font-weight="700">Greenhouse Plant</text>
+  <text x="122" y="123" text-anchor="middle" fill="#166534" font-size="11">BME280 (I2C 0x76)</text>
+  <rect x="40" y="135" width="164" height="52" rx="6" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.2"/>
+  <text x="122" y="154" text-anchor="middle" fill="#111827" font-size="11.5" font-weight="600">Measured T(k) [°C]</text>
+  <text x="122" y="172" text-anchor="middle" fill="#4B5563" font-size="10.5">Sampled every Ts = 2.0 s</text>
+
+  <!-- Setpoint & Parameters Block -->
+  <rect x="24" y="222" width="196" height="106" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="1.6"/>
+  <text x="122" y="244" text-anchor="middle" fill="#1E293B" font-size="12.5" font-weight="700">SQLite / REST Params</text>
+  <text x="122" y="264" text-anchor="middle" fill="#334155" font-size="11">Tset ∈ [5.0, 45.0] °C</text>
+  <text x="122" y="282" text-anchor="middle" fill="#334155" font-size="11">Kp, Ki, Kd ≥ 0 | N ∈ [1, 50]</text>
+  <text x="122" y="300" text-anchor="middle" fill="#334155" font-size="11">Hysteresis h ∈ [0.1, 10.0] °C</text>
+  <text x="122" y="317" text-anchor="middle" fill="#64748B" font-size="10">(Clamped by servidor.py)</text>
+
+  <!-- Cooling Zone Container (Top Right) -->
+  <rect x="252" y="76" width="600" height="236" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+  <rect x="252" y="76" width="600" height="30" rx="12" fill="#1D4ED8"/>
+  <rect x="252" y="94" width="600" height="12" fill="#1D4ED8"/>
+  <text x="268" y="96" fill="#FFFFFF" font-size="12.5" font-weight="700">1. COOLING LOOP (T(k) &gt; Tset) — SICOC Practical Discrete PID</text>
+
+  <!-- Error Node -->
+  <rect x="270" y="122" width="134" height="58" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="337" y="142" text-anchor="middle" fill="#1E3A8A" font-size="11.5" font-weight="700">Cooling Error</text>
+  <text x="337" y="160" text-anchor="middle" fill="#111827" font-size="11.5" font-weight="600">e(k) = T(k) − Tset</text>
+  <text x="337" y="174" text-anchor="middle" fill="#64748B" font-size="9.5">Kp, Ki, Kd ≥ 0</text>
+
+  <!-- P, I, D Parallel Terms -->
+  <rect x="430" y="118" width="192" height="38" rx="6" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.3"/>
+  <text x="526" y="135" text-anchor="middle" fill="#1E40AF" font-size="11" font-weight="700">Proportional: P(k) = Kp · e(k)</text>
+  <text x="526" y="149" text-anchor="middle" fill="#64748B" font-size="9.5">Immediate cooling response</text>
+
+  <rect x="430" y="164" width="192" height="54" rx="6" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.3"/>
+  <text x="526" y="180" text-anchor="middle" fill="#1E40AF" font-size="11" font-weight="700">Integral + Back-Calc AW</text>
+  <text x="526" y="195" text-anchor="middle" fill="#111827" font-size="10">I(k+1) = I(k) + Ki·Ts·e(k)</text>
+  <text x="526" y="209" text-anchor="middle" fill="#111827" font-size="10">+ (Ts/Tt)·[u(k) − v(k)]</text>
+
+  <rect x="430" y="226" width="192" height="72" rx="6" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.3"/>
+  <text x="526" y="243" text-anchor="middle" fill="#1E40AF" font-size="11" font-weight="700">Filtered Derivative on T(k)</text>
+  <text x="526" y="258" text-anchor="middle" fill="#111827" font-size="10">D(k) = ad·D(k−1) + bd·ΔT(k)</text>
+  <text x="526" y="273" text-anchor="middle" fill="#475569" font-size="9.5">ad = Td / (Td + N·Ts)</text>
+  <text x="526" y="287" text-anchor="middle" fill="#15803D" font-size="9.5" font-weight="600">Zero derivative kick on ΔTset</text>
+
+  <!-- Summing + Saturation Block -->
+  <rect x="654" y="142" width="180" height="84" rx="8" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.6"/>
+  <text x="744" y="162" text-anchor="middle" fill="#1E3A8A" font-size="11.5" font-weight="700">Sum &amp; Saturation</text>
+  <text x="744" y="180" text-anchor="middle" fill="#111827" font-size="11">v(k) = P(k) + I(k) + D(k)</text>
+  <text x="744" y="198" text-anchor="middle" fill="#1D4ED8" font-size="11.5" font-weight="700">u(k) = clamp[0, 100%]</text>
+  <text x="744" y="216" text-anchor="middle" fill="#475569" font-size="9.5">Bumpless transfer on entry</text>
+
+  <!-- Anti-windup feedback line -->
+  <path d="M 744 226 L 744 246 L 638 246 L 638 191 L 622 191" fill="none" stroke="#1D4ED8" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrBlue)"/>
+  <text x="734" y="262" text-anchor="middle" fill="#1D4ED8" font-size="9.5" font-weight="600">u(k) − v(k) feedback (Tt = max(Ts, Ti))</text>
+
+  <!-- Arrows inside PID -->
+  <line x1="404" y1="151" x2="428" y2="137" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrBlue)"/>
+  <line x1="404" y1="151" x2="428" y2="188" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrBlue)"/>
+  <line x1="622" y1="137" x2="652" y2="165" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrBlue)"/>
+  <line x1="622" y1="184" x2="652" y2="184" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrBlue)"/>
+  <line x1="622" y1="258" x2="652" y2="205" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrBlue)"/>
+
+  <!-- Direct T(k) feed to Derivative on measurement -->
+  <path d="M 220 143 L 238 143 L 238 262 L 428 262" fill="none" stroke="#15803D" stroke-width="1.6" marker-end="url(#arrGreen)"/>
+  <text x="330" y="255" text-anchor="middle" fill="#15803D" font-size="9.5" font-weight="600">T(k) direct (measurement)</text>
+
+  <!-- T(k) & Tset into Cooling Error -->
+  <path d="M 220 143 L 268 143" fill="none" stroke="#15803D" stroke-width="1.6" marker-end="url(#arrGreen)"/>
+  <path d="M 220 245 L 244 245 L 244 162 L 268 162" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrDark)"/>
+
+  <!-- Heating Zone Container (Bottom Middle) -->
+  <rect x="252" y="330" width="600" height="126" rx="12" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.8"/>
+  <rect x="252" y="330" width="600" height="28" rx="12" fill="#C2410C"/>
+  <rect x="252" y="346" width="600" height="12" fill="#C2410C"/>
+  <text x="268" y="349" fill="#FFFFFF" font-size="12.5" font-weight="700">2. HEATING LOOP (T(k) &lt; Tset) — Asymmetric Lower-Sided Hysteresis</text>
+
+  <!-- Hysteresis Law -->
+  <rect x="270" y="370" width="286" height="72" rx="8" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.4"/>
+  <text x="413" y="388" text-anchor="middle" fill="#9A3412" font-size="11.5" font-weight="700">Discrete Switching Law q(k) ∈ {0, 1}</text>
+  <text x="413" y="405" text-anchor="middle" fill="#111827" font-size="10.5">ON (1): T(k) &lt; Tset − h   |   OFF (0): T(k) ≥ Tset</text>
+  <text x="413" y="421" text-anchor="middle" fill="#475569" font-size="10">Memory Band [Tset − h, Tset): hold q(k − 1)</text>
+  <text x="413" y="435" text-anchor="middle" fill="#C2410C" font-size="9.5" font-weight="600">Deadband h ≫ σ_BME280 prevents relay chatter</text>
+
+  <!-- Mini Hysteresis Loop Sketch -->
+  <rect x="574" y="370" width="260" height="72" rx="8" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.4"/>
+  <line x1="600" y1="428" x2="814" y2="428" stroke="#64748B" stroke-width="1.2"/>
+  <line x1="600" y1="382" x2="600" y2="428" stroke="#64748B" stroke-width="1.2"/>
+  <!-- ON line (top) -->
+  <line x1="612" y1="392" x2="758" y2="392" stroke="#C2410C" stroke-width="2.2"/>
+  <!-- OFF line (bottom) -->
+  <line x1="666" y1="420" x2="804" y2="420" stroke="#1D4ED8" stroke-width="2.2"/>
+  <!-- Vertical transitions -->
+  <line x1="666" y1="420" x2="666" y2="394" stroke="#C2410C" stroke-width="1.8" marker-end="url(#arrOrange)"/>
+  <line x1="758" y1="392" x2="758" y2="418" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+  <text x="666" y="439" text-anchor="middle" fill="#9A3412" font-size="9.5" font-weight="700">Tset − h</text>
+  <text x="758" y="439" text-anchor="middle" fill="#1E3A8A" font-size="9.5" font-weight="700">Tset</text>
+  <text x="625" y="388" fill="#C2410C" font-size="9" font-weight="700">ON (1)</text>
+  <text x="772" y="416" fill="#1D4ED8" font-size="9" font-weight="700">OFF (0)</text>
+
+  <!-- Feeds to Hysteresis -->
+  <path d="M 238 262 L 238 394 L 268 394" fill="none" stroke="#15803D" stroke-width="1.6" marker-end="url(#arrGreen)"/>
+  <path d="M 220 296 L 230 296 L 230 416 L 268 416" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrDark)"/>
+
+  <!-- Right Column: Hardware Actuators & Safety Interlock -->
+  <rect x="880" y="76" width="216" height="156" rx="10" fill="#F0F9FF" stroke="#0369A1" stroke-width="1.8"/>
+  <text x="988" y="98" text-anchor="middle" fill="#0C4A6E" font-size="12.5" font-weight="700">Sunon 4-Pin PWM Fan</text>
+  <text x="988" y="116" text-anchor="middle" fill="#0369A1" font-size="10.5" font-weight="600">EF75070S1 · 5 V / 2.25 W</text>
+  <rect x="894" y="128" width="188" height="92" rx="6" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1.2"/>
+  <text x="988" y="146" text-anchor="middle" fill="#111827" font-size="10.5">GPIO12: 25 kHz Hardware PWM</text>
+  <text x="988" y="163" text-anchor="middle" fill="#111827" font-size="10.5">GPIO13: Tachometer (2 PPR)</text>
+  <text x="988" y="180" text-anchor="middle" fill="#0369A1" font-size="10" font-weight="600">RPM = 30 · Npulses / Δt</text>
+  <text x="988" y="197" text-anchor="middle" fill="#475569" font-size="9.5">100 μs glitch filter · Δ = 15 RPM</text>
+  <text x="988" y="212" text-anchor="middle" fill="#475569" font-size="9.5">Dedicated 5 V / 3 A actuator PSU</text>
+
+  <rect x="880" y="330" width="216" height="126" rx="10" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.8"/>
+  <text x="988" y="352" text-anchor="middle" fill="#7F1D1D" font-size="12.5" font-weight="700">Heater + Songle Relay</text>
+  <text x="988" y="370" text-anchor="middle" fill="#B91C1C" font-size="10.5" font-weight="600">30 W 3.3 Ω · 7.62 W @ 5 V</text>
+  <rect x="894" y="382" width="188" height="62" rx="6" fill="#FFFFFF" stroke="#FECACA" stroke-width="1.2"/>
+  <text x="988" y="400" text-anchor="middle" fill="#111827" font-size="10.5">GPIO17 → COM–NO (Default OFF)</text>
+  <text x="988" y="417" text-anchor="middle" fill="#111827" font-size="10.5">I = 5 / 3.3 ≈ 1.52 A</text>
+  <text x="988" y="434" text-anchor="middle" fill="#B91C1C" font-size="10" font-weight="700">Hard Cutoff: T ≥ 45.0 °C → OFF</text>
+
+  <!-- Mutual Exclusion Interlock Badge between Fan and Heater -->
+  <rect x="880" y="246" width="216" height="70" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+  <text x="988" y="266" text-anchor="middle" fill="#92400E" font-size="11.5" font-weight="700">Mutual Exclusion Interlock</text>
+  <text x="988" y="284" text-anchor="middle" fill="#78350F" font-size="10">Fan &amp; Heater NEVER ON together</text>
+  <text x="988" y="300" text-anchor="middle" fill="#78350F" font-size="9.5">Enforced in servidor.py (409) &amp; agriot.py</text>
+
+  <!-- Actuation Arrows -->
+  <line x1="834" y1="184" x2="878" y2="156" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <line x1="834" y1="406" x2="878" y2="406" stroke="#C2410C" stroke-width="2" marker-end="url(#arrOrange)"/>
+
+  <!-- Bottom Safety Bar -->
+  <rect x="24" y="476" width="1072" height="64" rx="10" fill="#111827"/>
+  <text x="44" y="501" fill="#FDE68A" font-size="12" font-weight="700">HARD SAFETY PROTECTIONS (agriot.py &amp; basedados.py)</text>
+  <text x="44" y="523" fill="#E5E7EB" font-size="11">① Safe Boot &amp; Shutdown (all OFF)   •   ② Hard Thermal Cutoff (T ≥ 45.0 °C)   •   ③ BME280 Fault → Heater OFF + PID Reset + 30 s I2C Recovery   •   ④ Autonomous Offline Fallback</text>
+</svg>

@@ -8,45 +8,101 @@
   <img src="https://img.shields.io/badge/Mobile-Kotlin%202.0%20Android-5A3E9B?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin Android"/>
   <img src="https://img.shields.io/badge/Control-SICOC%20Discrete%20PID-2B6CB0?style=for-the-badge" alt="SICOC PID"/>
   <img src="https://img.shields.io/badge/Network-Tailscale%20VPN-B45F06?style=for-the-badge" alt="Tailscale"/>
+  <img src="https://img.shields.io/badge/Milestone-R3%20Final%20Implementation-14532D?style=for-the-badge" alt="R3 Final"/>
 </p>
 
 # AgrIoT — Smart Greenhouse Monitoring & Control System
 
-Academic engineering project developed at **LAMEC — ISEP (Instituto Superior de Engenharia do Porto)**.
+Academic engineering project developed for **LAMEC (Laboratório de Mecatrónica)** within the **MSc in Electrical and Computer Engineering — Automation and Systems Specialization (MEEC)** at **DEE / ISEP (Instituto Superior de Engenharia do Porto)**.
 
-**AgrIoT** is an end-to-end IoT smart greenhouse that automatically monitors and regulates plant growing conditions from anywhere in the world. A **Raspberry Pi** reads air temperature, air humidity, atmospheric pressure, and soil moisture every **2 seconds**, controls a **30 W heater**, a **25 kHz PWM cooling fan**, and **LED lighting**, and connects securely over **Tailscale** to a bilingual (**English / Portuguese**) **Kotlin Android app**.
+**AgrIoT** (*Estudo e Implementação de uma Estufa Inteligente de Pequena Dimensão*) is an end-to-end IoT smart greenhouse that automatically monitors and regulates plant growing conditions from anywhere in the world. A **Raspberry Pi 3 Model B+** reads air temperature, air humidity, atmospheric pressure, and soil moisture every **2 seconds**, controls a **30 W 3.3 Ω ceramic heater** (operating at 5 V / 7.62 W), a **5 V 4-pin Sunon PWM cooling fan** (25 kHz), and **LED lighting**, and connects securely over **Tailscale VPN** to a bilingual (**English / Portuguese**) **Kotlin Android app**.
 
 ---
 
 ## Quick Navigation
 
-- [How the System Works (Architecture)](#how-the-system-works)
+- [Project Evolution & Academic Reports (R1 → R2 → R3)](#project-evolution--academic-reports-r1--r2--r3)
+- [How the System Works (R3 Architecture)](#how-the-system-works)
 - [SQLite Database Architecture & ER Model](#sqlite-database-architecture--er-model)
 - [Automatic Climate Control — Mathematical Theory (PID, Hysteresis & PWM)](#automatic-climate-control)
-- [Hardware & Wiring Map](#hardware--wiring-map)
-- [Android App Features & Software Suite](#android-app-features)
+- [Hardware Design, Electrical Schematic, BOM & Real Prototypes (R2 → R3)](#hardware--wiring-map)
+- [Raspberry Pi Boot & Control Cycle Flowcharts (R2 Baseline → R3)](#raspberry-pi-boot--control-cycle-flowcharts)
+- [Android App Features & Software Suite (`android/AgrIoTV2/`)](#android-app-features)
 - [Built-In Safety Protections](#built-in-safety-protections)
 - [Multi-Greenhouse Access & Roles](#multi-greenhouse-access--roles)
 - [Project Structure](#project-structure)
 - [Quick Start Guide](#quick-start-guide)
-- [Technical Engineering PDF Guide](docs/AgrIoT_Control_Theory_and_Database_Guide.pdf)
+- [Authors, Collaborators & Academic Supervision](#authors-collaborators--academic-supervision)
+
+---
+
+## Project Evolution & Academic Reports (R1 → R2 → R3)
+
+This repository preserves the full engineering lifecycle of **AgrIoT** across three milestones — keeping **R1** and **R2** clearly documented as historical engineering deliverables while highlighting everything newly implemented and upgraded in **R3 (Current Codebase)**:
+
+| Milestone | Status | Date | Deliverable / Document | Scope & Engineering Highlights |
+| :---: | :---: | :---: | :--- | :--- |
+| **R1** | *History* | Oct 2026 | [R1 — State of the Art & Requirements (PDF)](docs/R1_EstufaInteligente_AgrIoT__PedroPinto_EduardoJunqueira.pdf) | Agriculture 4.0 framing, global/EU/PT greenhouse context (~3,000 ha in Portugal), comparative study of 5 academic prototypes + domestic (`TrolMaster TCS-1`, `AC Infinity`) + industrial (`Litoral Regas / Hidrotek KW600`) systems, and **7 core system requirements**. |
+| **R2** | *History* | Nov 2026 | [R2 — Hardware, Software & Integration Design (PDF)](docs/R2_EstufaInteligente_AgrIoT__PedroPinto_EduardoJunqueira.pdf) | Complete hardware architecture, KiCad electrical schematic, **167.29 € BOM**, dual power-supply sizing (`9.87 W` actuator rail), real soldered hardware adapters, Draw.io 3-layer software architecture, 9 Figma Android UI mockups, RPi startup/cycle flowcharts, and 3-level test vectors. |
+| **R3** | **Current (New)** | Dec 2026 | Live Codebase + [Control Theory & Database Guide (PDF)](docs/AgrIoT_Control_Theory_and_Database_Guide.pdf) | Full working Raspberry Pi + Flask + SQLite WAL + 100% Kotlin Android implementation: **SICOC Practical Discrete PID** (filtered derivative $N$ on measurement, back-calculation anti-windup $T_t$, bumpless transfer), **2 s** deterministic loop, **zero simulations** (100% live data), **Software Engineering Suite** (Agronomy/VPD, Live Logs, SICOC Control Studio, Diagnostics), multi-greenhouse RBAC (`Estufa #1/#2`), EN/PT localization, and **A4 technical PDF reports**. |
+
+### Historical Context (R1 — Problem Formulation & System Requirements)
+
+In **R1**, the project motivated small-scale smart greenhouses to reduce water, fertilizer, and energy waste while bridging the cost/complexity gap between hobbyist kits and industrial climate controllers:
+
+<p align="center">
+  <img src="docs/images/real/r1_smart_greenhouse.png" alt="R1 Fig. 1.1 — Real Smart Greenhouse with Zenithal Window (Own Authorship)" width="88%"/><br/>
+  <em>Historical Figure (R1, Fig. 1.1 — Own Authorship): Real smart greenhouse equipped with an automated zenithal ventilation window for temperature and lighting regulation.</em>
+</p>
+
+**The 7 Baseline Requirements Defined in R1 (All Fulfilled in R3):**
+1. Acquire multi-sensor environmental data inside the greenhouse (`BME280` + `ADS1115` capacitive soil probe).
+2. Make acquired sensor values available locally for real-time inspection and control (`raspberry/agriot.py` + `servidor.py`).
+3. Implement a proof-of-concept automatic climate control strategy (upgraded in R3 to **SICOC Practical Discrete PID + Asymmetric Hysteresis**).
+4. Provide a local display for on-site inspection (`0.96"` `SSD1306` OLED with debounced `GPIO11` page button).
+5. Provide an Android mobile application for remote monitoring and control ([`android/AgrIoTV2/`](android/AgrIoTV2/README.md) over Tailscale VPN).
+6. Document full component costs to verify economic viability (**167.29 €** BOM in R2).
+7. Present information clearly and intuitively both locally and on mobile (bilingual EN/PT Kotlin app + A4 technical PDF reports).
+
+### What Changed from Historical Design (R2) to Current Implementation (R3)
+
+| Engineering Aspect | Historical Design (R2 — Nov 2026) | Current Implementation (R3 — New) |
+| :--- | :--- | :--- |
+| **Sampling Period ($T_s$)** | Planned 1-minute cycle (`60 s`) | **Deterministic `2.0 s` control cycle** with `60 s` SQLite write throttling (protects SD card while giving 2 s live UI response) |
+| **PID Control Law** | Basic textbook eq. (3.1) without derivative filter or anti-windup | **SICOC Practical Discrete PID**: Backward-Difference derivative filter $N \in [1, 50]$ on measurement $T(k)$ (zero derivative kick), dynamic back-calculation anti-windup ($T_t = \max(T_s, T_i)$), and bumpless manual→PID transfer |
+| **Mobile App Data & Screens** | 9 Figma mockups (PT only) with an initial simulated PID view (`A simular`) | **100% live hardware data (zero simulations)**, bilingual **EN (default) / PT**, pinch-to-zoom charts, dedicated **Hysteresis** & **Manual PWM** screens, plus **4 Software Suite modules** (Agronomy/VPD + CSV, Live Logs Console, SICOC Control Studio, System Diagnostics) |
+| **Persistence Layer** | Conceptual 3-entity SQLite store | **5-table SQLite WAL database** (`utilizadores`, `leituras`, `atuadores`, `parametros`, `eventos`) with `scrypt` password hashes, indexed timestamps, 30-day automatic retention, and safe boot reset |
+| **User Accounts & Reporting** | Legacy mock IDs (`ADM-001`, `CLI-001..003`) | Hardened RBAC accounts (`AGRIOT-SYSADMIN` 24-char password across `Estufa #1 & #2`; `PEDRO_PINTO` on `Estufa #1`; `EDUARDO_JUNQUEIRA` on reserved `Estufa #2`) + **Admin A4 Technical PDF Reports** |
 
 ---
 
 ## How the System Works
 
-AgrIoT is cleanly separated into **4 independent layers** so that a failure in the mobile app or web server never stops the Raspberry Pi from protecting the greenhouse:
+AgrIoT **R3** is cleanly separated into **4 independent layers** so that a failure in the mobile app or web server never stops the Raspberry Pi from protecting the greenhouse:
 
 <p align="center">
-  <img src="docs/images/agriot_architecture.svg" alt="AgrIoT 4-Layer System Architecture" width="100%"/>
+  <img src="docs/images/agriot_architecture.svg" alt="AgrIoT R3 — 4-Layer System Architecture" width="100%"/>
 </p>
 
 | Layer | Component | What It Does |
 | :---: | :--- | :--- |
-| **1** | **Android App (Kotlin)**<br>`android/AgrIoTV2/` | Displays live 2-second readings, pinch-to-zoom charts, manual PWM control, SICOC PID / Hysteresis tuning, user management, and exportable A4 technical PDF reports. |
+| **1** | **Android App (Kotlin)**<br>`android/AgrIoTV2/` | Displays live 2-second readings, pinch-to-zoom charts, manual PWM control, SICOC PID / Hysteresis tuning, Agronomy VPD & CSV analytics, live logs, user management, and exportable A4 technical PDF reports. |
 | **2** | **Flask REST API**<br>`raspberry/servidor.py` | Connects the Android app, database, and Raspberry Pi hardware. Handles Bearer-token authentication, Admin/User permissions, live telemetry caching, and 60-second history saving. |
-| **3** | **SQLite Database**<br>`raspberry/basedados.py` | Persists users (salted Werkzeug password hashes), sensor history, actuator states, control parameters, and system event logs in **WAL mode** with automatic **30-day retention**. |
-| **4** | **Hardware Controller**<br>`raspberry/agriot.py` | Runs a deterministic **2-second control loop** reading all I2C/GPIO sensors, executing PID & Hysteresis control, updating the local OLED display, and keeping safe defaults if offline. |
+| **3** | **SQLite Database**<br>`raspberry/basedados.py` | Persists users (salted Werkzeug `scrypt` hashes), sensor history, actuator states, control parameters, and system event logs in **WAL mode** with automatic **30-day retention**. |
+| **4** | **Hardware Controller**<br>`raspberry/agriot.py` | Runs a deterministic **2-second control loop** reading all I2C/GPIO sensors, executing SICOC PID & Hysteresis control, updating the local OLED display, and keeping safe defaults if offline. |
+
+<details>
+<summary><strong>Historical Architecture Reference (R2, Fig. 1.1 &amp; Fig. 2.6 — Original Block &amp; Draw.io Diagrams)</strong></summary>
+<br/>
+<p align="center">
+  <img src="docs/images/real/r2_block_diagram.png" alt="R2 Fig. 1.1 — General System Block Diagram" width="76%"/><br/>
+  <em>Historical Figure (R2, Fig. 1.1): General hardware/software block diagram showing GPIO, I2C, and Wi-Fi links to the Android app.</em>
+</p>
+<p align="center">
+  <img src="docs/images/real/r2_software_architecture.png" alt="R2 Fig. 2.6 — Original Draw.io 3-Layer Software Architecture over Tailscale" width="88%"/><br/>
+  <em>Historical Figure (R2, Fig. 2.6 — Draw.io): Original 3-layer software architecture over the Tailscale private network (<code>100.X.Y.Z</code>) before R3 decoupled the hardware loop into its own dedicated local HTTP client (<code>agriot.py → 127.0.0.1:5000</code>).</em>
+</p>
+</details>
 
 ---
 
@@ -124,7 +180,7 @@ erDiagram
 Temperature is regulated around a shared target temperature (**Setpoint** $T_{\text{set}}$) using two complementary control loops based on the **SICOC (Sistemas Controlados por Computador — ISEP)** digital control curriculum:
 
 <p align="center">
-  <img src="docs/images/agriot_pid_control.jpg" alt="AgrIoT SICOC Practical Discrete PID and Hysteresis Control Loops" width="100%"/>
+  <img src="docs/images/agriot_control_loops.svg" alt="AgrIoT R3 — Closed-Loop SICOC Practical Discrete PID and Asymmetric Hysteresis Control Architecture" width="100%"/>
 </p>
 
 ### 1. Cooling Loop — SICOC Practical Discrete PID (`Fan PWM, GPIO12`)
@@ -138,7 +194,7 @@ Temperature is regulated around a shared target temperature (**Setpoint** $T_{\t
   $$I(k+1) = \text{clamp}_{[0,\,100]}\!\left(I(k) + K_i T_s\, e(k) + \frac{T_s}{T_t}\,[u(k) - v(k)]\right)$$
 - **Bumpless transfer:** Switching from manual fan PWM to PID seeds $I$ with the current duty cycle for a smooth transition.
 
-### 2. Heating Loop — Asymmetric Hysteresis Control (`30 W Relay, GPIO17`)
+### 2. Heating Loop — Asymmetric Hysteresis Control (`30 W 3.3 Ω Relay, GPIO17`)
 - **Discrete switching law** ($q(k) \in \{0, 1\}$, deadband $h \in [0.1, 10.0]^\circ\text{C}$):
   $$q(k) = \begin{cases} 1 & \text{if } T(k) < T_{\text{set}} - h \\ 0 & \text{if } T(k) \ge T_{\text{set}} \\ q(k-1) & \text{if } T_{\text{set}} - h \le T(k) < T_{\text{set}} \end{cases}$$
 - **Why lower-sided $[T_{\text{set}} - h,\ T_{\text{set}}]$:** Keeps heating strictly below $T_{\text{set}}$ so the heater shuts off before entering the cooling PID zone ($T > T_{\text{set}}$), preventing actuator conflict.
@@ -155,23 +211,83 @@ Temperature is regulated around a shared target temperature (**Setpoint** $T_{\t
 
 ## Hardware & Wiring Map
 
+### Real Electrical Schematic (R2, Fig. 1.2 — KiCad)
+
+<p align="center">
+  <img src="docs/images/real/r2_electrical_schematic.png" alt="R2 Fig. 1.2 — Real KiCad Electrical Schematic (Esquema Elétrico AgrIoT)" width="96%"/><br/>
+  <em>Real Engineering Schematic (R2, Fig. 1.2): Complete Raspberry Pi 3 Model B+ wiring with isolated 5 V actuator power supply, 3.3 V I2C sensor bus, 4.7 kΩ tachometer pull-up, Songle relay (COM–NO), and 330 Ω LED current-limiting resistor.</em>
+</p>
+
+### Real Custom Actuator Hardware Built for AgrIoT (R2, Fig. 1.7 & Fig. 1.9)
+
+| Cooling Fan & Soldered Terminal Adapter (R2, Fig. 1.7) | Ceramic Heating Resistor & PCB Adapter (R2, Fig. 1.9) |
+| :---: | :---: |
+| <img src="docs/images/real/r2_fan_hardware.png" alt="Real Sunon EF75070S1 5V 4-Pin PWM Fan and Adapter" width="440"/> | <img src="docs/images/real/r2_heater_resistor.png" alt="Real SR Passives 30W 3.3 Ohm Heating Resistor and Adapter" width="440"/> |
+| **Sunon EF75070S1-C430-S9A** (reused laptop 4-pin PWM blower, `5 V DC`, `2.25 W`, `0.45 A` max) wired to `GPIO12` (25 kHz PWM) & `GPIO13` (tachometer + 4.7 kΩ pull-up). | **SR Passives 30 W 3.3 Ω ±5%** axial ceramic wirewound resistor powered at `5 V DC` via Songle `SRD-05VDC-SL-C` relay (`I = 5 / 3.3 ≈ 1.52 A`, real dissipated heat `P = 7.62 W` — far below its 30 W rating for thermal safety). |
+
+### Pinout & Dual Power-Supply Architecture
+
+<details>
+<summary><strong>Compact Visual Pinout Reference Diagram (SVG)</strong></summary>
+<br/>
 <p align="center">
   <img src="docs/images/agriot_hardware_wiring.svg" alt="AgrIoT Raspberry Pi Hardware Wiring Map" width="100%"/>
 </p>
+</details>
 
-| Component | Interface / Pin | Function |
-| :--- | :--- | :--- |
-| **BME280** | I2C (`0x76`) | Air temperature (°C), relative humidity (%), atmospheric pressure (hPa) |
-| **ADS1115 + Capacitive Probe** | I2C (`0x48`, Ch. `A0`) | Soil moisture % with 5-sample median + stability filter |
-| **OLED SSD1306 (128×64)** | I2C (`0x3C`) | Local multi-page status display on the greenhouse |
-| **Push Button** | `GPIO11` | Cycles OLED display pages locally |
-| **5 V 4-Pin PWM Fan** | `GPIO12` (25 kHz PWM) / `GPIO13` (RPM) | Progressive cooling (0–5000 RPM tachometer with 4.7 kΩ pull-up) |
-| **30 W Heater + Relay** | `GPIO17` (`COM–NO`) | Greenhouse heating with hysteresis and thermal safety cutoff |
-| **Grow LED** | `GPIO16` | Remote lighting control |
+| Component | Exact Model (R2) | Interface / Pin | Function |
+| :--- | :--- | :--- | :--- |
+| **Compute Node** | Raspberry Pi 3 Model B+ (1 GB, Pi OS Lite 32-bit) | Official `5.1 V / 2.5 A` (`12.5 W`) PSU | Runs `servidor.py` + `agriot.py` + Tailscale VPN |
+| **Environmental Sensor** | Whadda WPSE335 (`BME280`) | I2C (`0x76`, `3.3 V`) | Air temperature (`±1 °C`), relative humidity (`±3%`), pressure (`±1 hPa`) |
+| **Soil Moisture + ADC** | Seeed Grove Capacitive + Joy-IT `ADS1115` (16-bit) | I2C (`0x48`, Ch. `A0`, `3.3 V`) | Corrosion-resistant soil moisture with 5-sample median + stability filter |
+| **Local Display** | `0.96"` White OLED `128×64` (`SSD1306`) | I2C (`0x3C`, `3.3 V`) | Local multi-page status display on the greenhouse |
+| **Local Push Button** | Miniature SPST-NO (`6×6×9.5 mm`) | `GPIO11` (software pull-up & debounce) | Cycles OLED display pages locally |
+| **Cooling Fan** | Sunon `EF75070S1-C430-S9A` (`5 V`, `2.25 W`, `0.45 A`) | `GPIO12` (25 kHz PWM) / `GPIO13` (RPM) | Progressive cooling (0–5000 RPM tachometer with 4.7 kΩ pull-up) |
+| **Heater + Relay** | SR Passives `30 W 3.3 Ω` + Songle `SRD-05VDC-SL-C` | `GPIO17` (`COM–NO`, default open) | Greenhouse heating (`7.62 W` @ `5 V`, `1.52 A`) with hysteresis & `45 °C` cutoff |
+| **Grow / Status LED** | 5 mm Red LED + `330 Ω` resistor | `GPIO16` | Remote lighting / status indicator |
+| **Actuator Power Rail** | Dedicated Motorola TurboPower `5 V / 3 A` (`15 W`) | Isolated `Vin_5` rail (shared GND) | Max simultaneous load: `1.52 A + 0.45 A = 1.97 A` (`9.87 W < 15 W`), preventing Pi undervoltage |
+
+<details>
+<summary><strong>Bill of Materials (BOM) — Complete Prototype Cost Breakdown (R2, Table 1.2: 167.29 €)</strong></summary>
+<br/>
+
+| Component | Supplier / Ref. | Estimated Cost (€) |
+| :--- | :--- | :---: |
+| Raspberry Pi 3 Model B+ (1 GB) | Mauser | 45.90 |
+| Integral Micro SDHC V30 32 GB | FNAC | 14.99 |
+| Whadda BME280 (Temp. / RH / Pressure) | Mauser | 21.76 |
+| Seeed Grove Capacitive Soil Moisture Sensor | Mauser | 6.90 |
+| Joy-IT ADS1115 16-bit I2C ADC | Mauser | 9.25 |
+| OLED 0.96" 128×64 I2C Display (SSD1306) | Mauser | 4.61 |
+| 1-Channel 5 V Relay Module (Songle) | Mauser | 3.78 |
+| SR Passives 30 W 3.3 Ω Axial Power Resistor | Mauser | 2.60 |
+| 4-Pin 5 V Cooling Fan (Sunon EF75070S1) | Reused (Market Approx.) | ~20.00 |
+| Miniature Tactile Push Button (`6×6×9.5 mm`) | Mauser | 0.11 |
+| 5 mm Red LED | Mauser | 0.05 |
+| Official Raspberry Pi 12.5 W Power Supply | Mauser | 7.45 |
+| Motorola TurboPower 33 W Charger (`5 V / 3 A` rail) | PCDIGA | 13.90 |
+| Official Raspberry Pi 3 B/B+ Enclosure | Mauser | 5.99 |
+| Auxiliary Prototyping Material (breadboard, jumpers, resistors) | Mauser | ~10.00 |
+| **Total Estimated Hardware Cost** | | **167.29 €** |
+
+</details>
+
+---
+
+## Raspberry Pi Boot & Control Cycle Flowcharts
+
+The real flowcharts designed in **R2 (Section 3.1.2)** establish the safe-boot sequence, degraded-mode recovery, and closed-loop cycle now running deterministically every **`Ts = 2.0 s`** in **R3 (`raspberry/agriot.py`)**:
+
+| Startup Sequence (R2, Fig. 3.1) | Periodic Control Cycle (R2, Fig. 3.2) |
+| :---: | :---: |
+| <img src="docs/images/real/r2_flowchart_startup.png" alt="R2 Fig. 3.1 — Raspberry Pi Startup Flowchart" width="460"/> | <img src="docs/images/real/r2_flowchart_cycle.png" alt="R2 Fig. 3.2 — Raspberry Pi Control Cycle Flowchart" width="410"/> |
+| Forces all actuators **OFF** first, initializes SQLite WAL + Flask + I2C devices, logs faults, and falls back gracefully into degraded mode if any bus or server is unavailable. | Reads BME280, ADS1115 (5-sample median), and tachometer RPM; syncs JSON over localhost; validates readings; runs Hysteresis + SICOC PID (R3 adds filter $N$ & anti-windup $T_t$); updates OLED; waits `Ts = 2.0 s`. |
 
 ---
 
 ## Android App Features
+
+> 📱 **Detailed Mobile Software Engineering Docs:** See [`android/AgrIoTV2/README.md`](android/AgrIoTV2/README.md) for the layered Kotlin architecture, navigation/RBAC state machine, UML sequence diagram, SQLite ER model, and R2 Figma mockups vs. R3 live implementation.
 
 Built in **100% Kotlin** (`minSdk 24`, `compileSdk 34`, **English by default** with 1-tap switch to **Portuguese**) using **live hardware data only** (zero mock simulations):
 
@@ -185,18 +301,28 @@ Built in **100% Kotlin** (`minSdk 24`, `compileSdk 34`, **English by default** w
 - **SICOC PID & Hysteresis Tuning:** Live zoomable response charts, real-time parameter sliders (`Setpoint`, `Kp`, `Ki`, `Kd`, `Filter N`, `Hysteresis h`), and an analytical **SICOC Discrete Model** readout ($T_s, T_i, T_d, T_t, a_d, b_d, C_1, C_2, C_3$).
 - **Admin Technical PDF Reports:** Generates multi-page A4 PDF reports containing calendar date, clock timestamps, live sensor telemetry, **psychrometric Dew Point & VPD (kPa)**, **SICOC digital stability verification**, hardware diagnostics, user directory, active alerts, and full system error logs — ready to open or share.
 
-### Live Integration Test (Raspberry Pi API + Android App)
+### Live Integration Test (R3 — Raspberry Pi API + Android App)
 
 <p align="center">
-  <img src="docs/images/live_integration_test.png" alt="AgrIoT Live Integration Test — Raspberry Pi Flask Logs and Android App" width="95%"/>
+  <img src="docs/images/live_integration_test.png" alt="AgrIoT R3 Live Integration Test — Raspberry Pi Flask Logs and Android App" width="95%"/><br/>
+  <em>Real R3 Integration Screenshot: Live Raspberry Pi Flask server logs streaming telemetry over Tailscale to the AgrIoT Kotlin Android application.</em>
 </p>
+
+<details>
+<summary><strong>Historical UI Design (R2, Fig. 2.7 — Original 9-Screen Figma Mockups)</strong></summary>
+<br/>
+<p align="center">
+  <img src="docs/images/real/r2_figma_mockups.png" alt="R2 Fig. 2.7 — Original 9-Screen AgrIoT Android Figma Mockups" width="92%"/><br/>
+  <em>Historical Figure (R2, Fig. 2.7): Original 9 mobile layouts (<code>412×915 px</code>) prototyped in <a href="https://www.figma.com/design/nGE7FGaUWJ6amzYHQ8rDR0/LAMEC-AgrIoT?node-id=0-1&p=f&t=Pis0iK9KkCRR1XlV-0">Figma</a> before R3 expanded the app into a bilingual live Software Suite with zero simulations.</em>
+</p>
+</details>
 
 ---
 
 ## Built-In Safety Protections
 
 1. **Safe Boot & Clean Shutdown:** All actuators initialize **OFF** at startup and are forced **OFF** immediately on `Ctrl+C`, `SIGTERM`, or unexpected errors.
-2. **Hard Thermal Cutoff:** The 30 W heater is unconditionally disabled whenever $T \ge 45.0^\circ\text{C}$.
+2. **Hard Thermal Cutoff:** The heater relay is unconditionally disabled whenever $T \ge 45.0^\circ\text{C}$.
 3. **No Blind Heating:** If the BME280 sensor disconnects or reports out-of-range data, the heater turns **OFF**, PID memory resets, and the controller attempts I2C recovery every 30 seconds.
 4. **Mutual Exclusion Interlock:** The heater relay and cooling fan are **never allowed to run simultaneously** (enforced in both `servidor.py` API validation and `agriot.py` hardware actuation).
 5. **Degraded Autonomous Mode:** If the Flask server becomes unreachable, `agriot.py` keeps regulating safely with the last known parameters and shows the fault on the local OLED screen.
@@ -217,7 +343,14 @@ Built in **100% Kotlin** (`minSdk 24`, `compileSdk 34`, **English by default** w
 
 ```text
 AgrIoT/
-├── docs/images/              # Architecture, control loop, wiring SVGs & live test screenshot
+├── docs/
+│   ├── R1_EstufaInteligente_AgrIoT__PedroPinto_EduardoJunqueira.pdf  # R1 (Oct 2026) State of Art & Requirements
+│   ├── R2_EstufaInteligente_AgrIoT__PedroPinto_EduardoJunqueira.pdf  # R2 (Nov 2026) Hardware, Software & Integration Design
+│   ├── AgrIoT_Control_Theory_and_Database_Guide.pdf                  # R3 Mathematical Proof & SQLite ER Guide (LaTeX/TikZ)
+│   └── images/
+│       ├── real/             # Real extracted photos, KiCad schematic, Draw.io, Figma & flowcharts from R1/R2
+│       ├── live_integration_test.png   # Real R3 Raspberry Pi + Android live integration screenshot
+│       └── *.svg             # Clean technical vector diagrams (Architecture, Control Loops, Wiring, Banner)
 ├── raspberry/
 │   ├── agriot.py             # Main 2 s hardware control loop (SICOC PID + Hysteresis + Safety)
 │   ├── servidor.py           # Flask 3.1 REST API gateway (sole owner of SQLite access)
@@ -225,7 +358,8 @@ AgrIoT/
 │   ├── sensores/             # Hardware drivers (BME280, ADS1115, SSD1306, PWM fan, relay, LED, button)
 │   └── testes/               # Automated DB, API, wiring, module & soil calibration tests
 ├── android/AgrIoTV2/
-│   ├── app/                  # Bilingual Kotlin Android app (live charts, SICOC math, A4 PDF reports)
+│   ├── README.md             # Dedicated Mobile Software Engineering README (Architecture, UML, ER, R2→R3)
+│   ├── app/                  # Bilingual Kotlin Android app (live charts, SICOC math, Software Suite, A4 PDF reports)
 │   ├── gradle/               # Gradle 8.9 version catalog (Kotlin 2.0.21, AGP 8.7.3)
 │   └── server/               # Optional standalone PC dev server aligned with agriot.py
 ├── SICOC-Info-PID/           # ISEP SICOC reference lectures & MATLAB discretization examples
@@ -270,13 +404,18 @@ python3 agriot.py
 
 ---
 
-## Authors & Collaborators
+## Authors, Collaborators & Academic Supervision
 
-| Collaborator | Role & Contributions |
-| :--- | :--- |
-| **Eduardo Junqueira** | Project author & maintainer — Raspberry Pi control architecture (`agriot.py`, `servidor.py`, `basedados.py`), SICOC Practical Discrete PID design, Kotlin Android app, documentation & integration |
-| **Pedro Pinto** | Project collaborator — Hardware integration, testing (`Estufa #1`), smart greenhouse validation & academic development (LAMEC — ISEP) |
+**Mestrado em Engenharia Electrotécnica e de Computadores (MEEC) — Área de Especialização em Automação e Sistemas**  
+**Departamento de Engenharia Eletrotécnica (DEE) — Instituto Superior de Engenharia do Porto (ISEP) / LAMEC**
+
+| Name | ID / Email | Role & Contributions |
+| :--- | :--- | :--- |
+| **Eduardo Miguel Moreira Junqueira** | Student `1251561` | Author & Maintainer — Software architecture (`servidor.py`, `basedados.py`), SICOC Practical Discrete PID design, Kotlin Android app & Software Suite, Figma UI mockups, documentation & full-stack integration |
+| **Pedro Miguel Ferreira Pinto** | Student `1200919` | Author & Collaborator — Hardware architecture (`Estufa #1`), KiCad electrical schematic, sensor/actuator fabrication & calibration, BOM/power sizing, hardware validation & academic reports (R1–R3) |
+| **Prof. André Vaz da Silva Fidalgo** | `anf@isep.ipp.pt` | Academic Supervisor (DEE / ISEP) |
+| **Prof. António José Matos de Meireles** | `aem@isep.ipp.pt` | Academic Co-Supervisor (DEE / ISEP) |
 
 ---
 
-*Developed by **Eduardo Junqueira** and **Pedro Pinto** — LAMEC / ISEP (2026).*
+*Developed by **Eduardo Miguel Moreira Junqueira** (`1251561`) and **Pedro Miguel Ferreira Pinto** (`1200919`) — LAMEC / DEE / ISEP (2026).*

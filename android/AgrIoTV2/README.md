@@ -6,13 +6,34 @@
   <img src="https://img.shields.io/badge/Gradle-8.9%20%7C%20AGP%208.7.3-2B6CB0?style=for-the-badge&logo=gradle&logoColor=white" alt="Gradle"/>
   <img src="https://img.shields.io/badge/Data-100%25%20Live%20Telemetry-B45F06?style=for-the-badge" alt="Live Data"/>
   <img src="https://img.shields.io/badge/i18n-English%20(Default)%20%2F%20PT-10261A?style=for-the-badge" alt="Bilingual"/>
+  <img src="https://img.shields.io/badge/Milestone-R3%20Final%20Software-14532D?style=for-the-badge" alt="R3 Final"/>
 </p>
 
-Bilingual (**English default** / **Portuguese**) native Android companion software for the **AgrIoT Smart Greenhouse** (`ISEP — LAMEC`, developed by **Eduardo Junqueira** & **Pedro Pinto**). Built with clean layered Kotlin architecture, zero mock simulations, custom pinch-to-zoom charts, analytical SICOC control-engineering tools, and native multi-page A4 PDF reporting.
+Bilingual (**English default** / **Portuguese**) native Android companion software for the **AgrIoT Smart Greenhouse** (**MEEC — Automação e Sistemas, DEE / ISEP — LAMEC**, developed by **Eduardo Miguel Moreira Junqueira** `1251561` & **Pedro Miguel Ferreira Pinto** `1200919`). Built with a clean layered Kotlin architecture, **zero mock simulations**, custom pinch-to-zoom charts, analytical SICOC control-engineering tools, and native multi-page A4 technical PDF reporting.
+
+> 📚 **Related Academic & Engineering Documentation:**  
+> • [Root Repository README](../../README.md) — Full hardware/software overview & BOM  
+> • [R1 Report — State of the Art & Requirements (Oct 2026, Historical)](../../docs/R1_EstufaInteligente_AgrIoT__PedroPinto_EduardoJunqueira.pdf)  
+> • [R2 Report — Hardware & Software Design Baseline (Nov 2026, Historical)](../../docs/R2_EstufaInteligente_AgrIoT__PedroPinto_EduardoJunqueira.pdf)  
+> • [R3 Technical Guide — SICOC Control Theory & SQLite Database (Dec 2026, Current)](../../docs/AgrIoT_Control_Theory_and_Database_Guide.pdf)
 
 ---
 
-## 1. Layered Mobile Software Architecture
+## Quick Navigation
+
+1. [Layered Mobile Software Architecture (R3 Current)](#1-layered-mobile-software-architecture-r3-current)
+2. [Screen Navigation & Role-Based Access Control (RBAC) Flow](#2-screen-navigation--role-based-access-control-rbac-flow)
+3. [UML Sequence Diagram — Real-Time Data, Control & PDF Flow](#3-uml-sequence-diagram--real-time-data-control--pdf-flow)
+4. [Backend Persistence — SQLite Database Architecture & ER Model](#4-backend-persistence--sqlite-database-architecture--er-model)
+5. [Software Evolution: Historical Design (R2) vs. Final Implementation (R3)](#5-software-evolution-historical-design-r2-vs-final-implementation-r3)
+6. [Software Features & Modules (R3)](#6-software-features--modules-r3)
+7. [REST API Contract (`RemoteRepository.kt`)](#7-rest-api-contract-remoterepositorykt)
+8. [Live Integration Screenshot (R3)](#8-live-integration-screenshot-r3)
+9. [Building & Running in Android Studio](#9-building--running-in-android-studio)
+
+---
+
+## 1. Layered Mobile Software Architecture (R3 Current)
 
 The Android client cleanly separates **Presentation UI**, **Domain / Engineering Engines**, and **Data / Network Access** so control formulas, psychrometrics, validation rules, and PDF rendering remain completely decoupled from Android Views:
 
@@ -42,7 +63,104 @@ All network I/O runs off the UI thread via `runAsync()` with explicit connect/re
 
 ---
 
-## 4. Software Features & Modules
+## 4. Backend Persistence — SQLite Database Architecture & ER Model
+
+The Android app never connects to the database directly. Every screen consumes and updates **`raspberry/agriot.db`** strictly through the authenticated Flask REST API (`raspberry/servidor.py` → `raspberry/basedados.py`), enforcing a **single-owner persistence architecture** running in **SQLite WAL mode**:
+
+```mermaid
+erDiagram
+    UTILIZADORES {
+        TEXT id PK "Unique uppercase ID (e.g. AGRIOT-SYSADMIN)"
+        TEXT nome "Display name"
+        TEXT perfil "Role: admin | utilizador"
+        TEXT estufa "Assigned greenhouse(s): Estufa #1, Estufa #2"
+        INTEGER ativo "Account status: 1=Active, 0=Disabled"
+        TEXT hash "Salted Werkzeug scrypt password hash (~160 chars)"
+    }
+
+    LEITURAS {
+        INTEGER id PK "AUTOINCREMENT row identifier"
+        INTEGER ts UK "Unix epoch seconds (INDEX idx_leituras_ts)"
+        REAL temperatura "BME280 air temperature (deg C, nullable)"
+        REAL humidade_ar "BME280 relative humidity (%, nullable)"
+        REAL humidade_solo "ADS1115 soil moisture (%, NULL if unstable)"
+        REAL pressao "BME280 atmospheric pressure (hPa, nullable)"
+        REAL ventoinha_duty "Actual applied fan PWM duty cycle (0-100%)"
+        INTEGER ventoinha_rpm "Actual tachometer speed (RPM)"
+        INTEGER aquecedor "Actual heater relay state (0=OFF, 1=ON)"
+        INTEGER luz "Actual grow LED state (0=OFF, 1=ON)"
+    }
+
+    ATUADORES {
+        TEXT nome PK "luz | ventoinha | aquecedor | pid | histerese"
+        INTEGER estado "Desired command flag (0=OFF, 1=ON)"
+    }
+
+    PARAMETROS {
+        TEXT nome PK "setpoint | h | kp | ki | kd | n | duty_manual"
+        REAL valor "Persisted control value (clamped by LIMITES)"
+    }
+
+    EVENTOS {
+        INTEGER id PK "AUTOINCREMENT event identifier"
+        INTEGER ts "Unix epoch seconds of event"
+        TEXT origem "Event source: servidor | agriot"
+        TEXT nivel "Severity: INFO | AVISO | ERRO"
+        TEXT mensagem "Human-readable audit or fault description"
+    }
+
+    UTILIZADORES ||--o{ ATUADORES : "commands via REST API"
+    UTILIZADORES ||--o{ PARAMETROS : "tunes via REST API"
+    UTILIZADORES ||--o{ EVENTOS : "audits actions & logins"
+    ATUADORES ||--o{ LEITURAS : "applied state recorded 1/min"
+    PARAMETROS ||--o{ LEITURAS : "governs closed-loop response"
+```
+
+### How Each SQLite Table Maps to Android App Screens
+
+| SQLite Table | Engineering Behavior (`basedados.py`) | Android App Consumers (`RemoteRepository.kt`) |
+| :--- | :--- | :--- |
+| **`utilizadores`** | Salted Werkzeug `scrypt` hashes, role (`admin` / `utilizador`), greenhouse scope, active flag | `LoginActivity` (`POST /api/login`), `AdminFragment` CRUD (`/api/utilizadores`), `HomeFragment` RBAC switcher |
+| **`leituras`** | Indexed time-series (`idx_leituras_ts`), throttled 1 write/min (1,440/day), automatic **30-day retention** | `SensoresFragment` (24 h history + 30 min zoom chart), `AnalyticsFragment` (`GET /api/historico`, CSV export), `ReportPdfGenerator` |
+| **`atuadores`** | Desired app command flags; manual fan & heater forced **OFF** on power-loss recovery | `AtuadoresFragment`, `PwmFragment`, `PidFragment`, `HistFragment` (`GET/PUT /api/atuadores`) |
+| **`parametros`** | Persists `setpoint`, `h`, `kp`, `ki`, `kd`, `n`, `duty_manual` across reboots (clamped by `LIMITES`) | `PidFragment`, `HistFragment`, `PwmFragment`, `SicocLabFragment` (`GET/PUT /api/pid`, `/api/histerese`) |
+| **`eventos`** | Audit trail & fault log (`servidor` / `agriot`, severity `INFO` / `AVISO` / `ERRO`, 30-day retention) | `LogsFragment` (`GET /api/eventos`, 4 s live console), `ReportPdfGenerator` (A4 PDF error-log table) |
+
+> **Concurrency & Reliability:** `PRAGMA journal_mode=WAL` + per-request `sqlite3.connect(..., timeout=10)` allows the Android app to poll `GET /api/sensores`, `GET /api/eventos`, and `GET /api/historico` concurrently while the Raspberry Pi commits 1-minute telemetry snapshots — preventing `database is locked` errors and protecting the SD card against unexpected power loss.
+
+---
+
+## 5. Software Evolution: Historical Design (R2) vs. Final Implementation (R3)
+
+Before writing Kotlin code, the software architecture and user interface were designed in **R2 (Nov 2026)** using **Draw.io** and **Figma**. Keeping R2 documented as design history makes it clear what evolved into the final **R3** application:
+
+### Historical Architecture Diagram (R2, Fig. 2.6 — Draw.io)
+
+<p align="center">
+  <img src="../../docs/images/real/r2_software_architecture.png" alt="R2 Fig. 2.6 — Original Draw.io 3-Layer Software Architecture over Tailscale" width="88%"/><br/>
+  <em>Historical Figure (R2, Fig. 2.6 — Draw.io): Original 3-layer software architecture over the Tailscale private mesh (<code>100.X.Y.Z</code>) showing the request cycle <code>(1) HTTP Request → (2) SQL Query → (3) JSON Response</code>.</em>
+</p>
+
+### Historical UI Prototypes (R2, Fig. 2.7 — Figma 9-Screen Mockups)
+
+<p align="center">
+  <img src="../../docs/images/real/r2_figma_mockups.png" alt="R2 Fig. 2.7 — Original 9-Screen AgrIoT Android Figma Mockups" width="92%"/><br/>
+  <em>Historical Figure (R2, Fig. 2.7): Original 9 mobile screens (<code>412×915 px</code>) prototyped in <a href="https://www.figma.com/design/nGE7FGaUWJ6amzYHQ8rDR0/LAMEC-AgrIoT?node-id=0-1&p=f&t=Pis0iK9KkCRR1XlV-0">Figma</a> — top row: Login, Home, Sensors, Actuators, and initial simulated PID; bottom row: Admin Directory, New User, Edit User, and Delete Confirmation.</em>
+</p>
+
+### Summary of Upgrades Delivered in R3 (New vs. R2 History)
+
+| Software Area | R2 Historical Design (Nov 2026) | R3 Final Kotlin Implementation (Current — New) |
+| :--- | :--- | :--- |
+| **Telemetry & Charts** | Static 24 h temperature mockup; PID screen mocked with `"A simular"` | **100% live 2-second hardware telemetry (zero simulations)**; custom multi-touch **pinch-to-zoom** charts across Sensors (30-min 4-sensor + 3-actuator overlay), PID, Hysteresis, and Manual PWM |
+| **Control Screens** | 1 combined PID mockup (`Kp, Ki, Kd`) | Dedicated **SICOC Practical PID** (`Setpoint, Kp, Ki, Kd, Filter N` + live discrete model $T_s, T_i, T_d, T_t, a_d, b_d, C_1, C_2, C_3$), **Hysteresis Heating**, and **Manual PWM Fan** (`0–5000 RPM` tachometer curve + quick presets) |
+| **Software Engineering Suite** | Not present in R2 mockups | **4 new analytical screens** on Home: **Agronomy Analytics & VPD + CSV export**, **Live SQLite Logs Console**, **SICOC Control Studio** (Schur $|z_p|<1$ + Digital ZN), and **System Diagnostics** (live HTTP ping) |
+| **Admin & Reporting** | Basic user CRUD (`ADM-001`, `CLI-001..003`) | Hardened RBAC (`AGRIOT-SYSADMIN`, `PEDRO_PINTO`, `EDUARDO_JUNQUEIRA`), `Estufa #1 / #2` switcher, hardware-lock guard on reserved `Estufa #2`, and **multi-page A4 Technical PDF Report** generator |
+| **Localization & Visuals** | Portuguese only | **Bilingual English (default) & Portuguese** with instant in-app switching, upgraded Material vector icons, and high-contrast status indicators |
+
+---
+
+## 6. Software Features & Modules (R3)
 
 ### Hardware Monitoring & Control Tabs (`Estufa #1`)
 | Screen | Kotlin / XML Files | Real-Time Functionality |
@@ -65,11 +183,11 @@ All network I/O runs off the UI thread via `runAsync()` with explicit connect/re
 
 ---
 
-## 5. REST API Contract (`RemoteRepository.kt`)
+## 7. REST API Contract (`RemoteRepository.kt`)
 
 | Method & Endpoint | Auth | Purpose |
 | :--- | :---: | :--- |
-| `POST /api/login` | Public | Authenticates user ID + password (scrypt) and returns Bearer token, role, and greenhouse(s). |
+| `POST /api/login` | Public | Authenticates user ID + password (`scrypt`) and returns Bearer token, role, and greenhouse(s). |
 | `GET /api/sensores` | User | Live BME280 + ADS1115 readings, validity flags, online status, and 24 h history. |
 | `GET /api/historico?limite=N` | User | Recent 1-minute persisted SQLite snapshots for Analytics statistics & CSV export. |
 | `GET /api/eventos?limite=N` | User | Recent persisted `agriot` and `servidor` audit/fault logs for the Live Logs Console. |
@@ -83,15 +201,16 @@ All network I/O runs off the UI thread via `runAsync()` with explicit connect/re
 
 ---
 
-## 6. Live Integration Screenshot
+## 8. Live Integration Screenshot (R3)
 
 <p align="center">
-  <img src="../../docs/images/live_integration_test.png" alt="AgrIoT Android App Connected Live to Raspberry Pi Flask Server" width="92%"/>
+  <img src="../../docs/images/live_integration_test.png" alt="AgrIoT R3 Android App Connected Live to Raspberry Pi Flask Server" width="92%"/><br/>
+  <em>Real R3 Integration Proof: Live Flask REST API logs on the Raspberry Pi synchronized over Tailscale with the AgrIoT Kotlin Android application.</em>
 </p>
 
 ---
 
-## 7. Building & Running in Android Studio
+## 9. Building & Running in Android Studio
 
 1. Open `android/AgrIoTV2/` in **Android Studio**.
 2. Set **Gradle JDK** to **JDK 21** (*Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK* — Gradle 8.9 requires JDK 17–21).
@@ -110,3 +229,7 @@ Seeded accounts in `raspberry/basedados.py`:
 - `AGRIOT-SYSADMIN` (`admin`, `Estufa #1, Estufa #2`)
 - `PEDRO_PINTO` (`utilizador`, `Estufa #1`)
 - `EDUARDO_JUNQUEIRA` (`utilizador`, `Estufa #2`)
+
+---
+
+*Authors: **Eduardo Miguel Moreira Junqueira** (`1251561`) & **Pedro Miguel Ferreira Pinto** (`1200919`) — Supervisors: **Prof. André Vaz da Silva Fidalgo** & **Prof. António José Matos de Meireles** — MEEC / DEE / ISEP — LAMEC (2026).*
