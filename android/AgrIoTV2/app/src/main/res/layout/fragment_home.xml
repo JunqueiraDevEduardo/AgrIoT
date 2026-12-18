@@ -548,7 +548,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Software Suite Row 2: SICOC Control Studio + System Diagnostics -->
+                <!-- Software Suite Row 2: SQL View Logs + System Diagnostics -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -556,7 +556,7 @@
                     android:orientation="horizontal">
 
                     <LinearLayout
-                        android:id="@+id/tileSicocLab"
+                        android:id="@+id/tileSqlLogs"
                         android:layout_width="0dp"
                         android:layout_height="76dp"
                         android:layout_marginEnd="6dp"
@@ -572,13 +572,13 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:importantForAccessibility="no"
-                            android:src="@drawable/ic_sicoc" />
+                            android:src="@drawable/ic_sql_db" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="5dp"
-                            android:text="@string/home_tile_sicoc"
+                            android:text="@string/home_tile_sql_logs"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />

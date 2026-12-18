@@ -304,15 +304,19 @@ fun fmt(value: Double, decimals: Int = 1): String =
 fun fmtPt(value: Double, decimals: Int = 1): String =
     String.format(Locale("pt", "PT"), "%.${decimals}f", value)
 
-/** Toggles plaintext vs masked password visibility on [et] when the eye icon [btn] is tapped. */
+/**
+ * Toggles plaintext vs masked password visibility on [et] when the eye icon [btn] is tapped.
+ * Starts hidden with the eye turned OFF (`ic_eye_off`), switching to ON (`ic_eye`) when visible.
+ */
 fun wireEye(et: EditText, btn: ImageButton) {
     var visible = false
+    btn.setImageResource(R.drawable.ic_eye_off)
     btn.setOnClickListener {
         visible = !visible
         et.inputType = InputType.TYPE_CLASS_TEXT or
             (if (visible) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
             else InputType.TYPE_TEXT_VARIATION_PASSWORD)
-        btn.setImageResource(if (visible) R.drawable.ic_eye_off else R.drawable.ic_eye)
+        btn.setImageResource(if (visible) R.drawable.ic_eye else R.drawable.ic_eye_off)
         et.setSelection(et.text.length)
     }
 }

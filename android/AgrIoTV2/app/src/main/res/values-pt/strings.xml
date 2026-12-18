@@ -19,6 +19,7 @@
     <string name="portuguese">Português</string>
     <string name="english">Inglês</string>
     <string name="pause">PAUSAR</string>
+    <string name="start">INICIAR</string>
     <string name="resume">RETOMAR</string>
     <string name="reset">LIMPAR</string>
     <string name="simulating">Tempo real</string>
@@ -36,7 +37,7 @@
     <string name="edit">EDITAR</string>
     <string name="delete_upper">ELIMINAR</string>
     <string name="error_generic">Erro</string>
-    <string name="zoom_hint">Pinça com 2 dedos para ampliar · Duplo toque para repor</string>
+    <string name="zoom_hint">Rode o telemóvel ou toque no gráfico para vista horizontal · Pinça para ampliar</string>
 
     <!-- Login screen strings (Portuguese pt-PT locale) -->
     <string name="login_lab_title">Laboratório de Mecatrónica LAMEC</string>
@@ -91,6 +92,14 @@
     <string name="sensors_legend_heater">┄ Aquecedor</string>
     <string name="sensors_legend_light">┄ Luz</string>
     <string name="sensors_footer_note">Temperatura, humidade do ar e pressão: BME280 (I²C). Humidade do solo: sensor capacitivo lido pelo ADS1115.</string>
+    <string name="porto_compare_title">Porto, Portugal (Exterior) vs. Estufa</string>
+    <string name="porto_source_badge">Open-Meteo · Real</string>
+    <string name="porto_outside_temp">Temp. Porto</string>
+    <string name="porto_outside_hum">Hum. Porto</string>
+    <string name="porto_delta_temp">Δ Temp (Int−Ext)</string>
+    <string name="porto_delta_hum">Δ Hum (Int−Ext)</string>
+    <string name="porto_loading">A obter meteorologia do Porto…</string>
+    <string name="porto_unavailable">Meteorologia exterior do Porto indisponível (verifique a internet).</string>
 
     <!-- Actuators screen strings (Portuguese pt-PT locale) -->
     <string name="actuators_header">Dados Atuadores</string>
@@ -114,9 +123,15 @@
     <!-- PID -->
     <string name="pid_header">Dados PID</string>
     <string name="pid_chart_title">Resposta da temperatura da ventoinha</string>
+    <string name="pid_err_pwm_chart_title">Erro PID e Saída PWM (Tempo Real)</string>
     <string name="pid_legend_temp">●  Temperatura</string>
     <string name="pid_legend_sp">●  Setpoint</string>
+    <string name="pid_legend_err">●  Erro</string>
     <string name="pid_legend_out">●  Saída %</string>
+    <string name="pid_toggle_title">Controlo PID Automático</string>
+    <string name="pid_toggle_on_sub">PID LIGADO — ventoinha controlada automaticamente</string>
+    <string name="pid_toggle_off_sub">PID DESLIGADO — ative para arrefecimento automático</string>
+    <string name="pid_toggle_error">Erro ao alterar estado do PID</string>
     <string name="pid_metric_temp">Temp. real</string>
     <string name="pid_metric_pwm">Saída PWM</string>
     <string name="pid_metric_err">Erro (T − Tset)</string>
@@ -131,15 +146,15 @@
 
     <!-- Hysteresis heating control strings (Portuguese pt-PT locale) -->
     <string name="hist_header">Dados Histerese</string>
-    <string name="hist_chart_title">Aquecimento com histerese (relé)</string>
-    <string name="hist_legend_relay">●  Relé</string>
+    <string name="hist_chart_title">Aquecimento com Histerese</string>
+    <string name="hist_legend_relay">●  Aquecedor</string>
     <string name="hist_metric_switches">Comutações</string>
-    <string name="hist_metric_on_pct">Relé ligado</string>
+    <string name="hist_metric_on_pct">Aquecedor ligado</string>
     <string name="hist_metric_amp">Amplitude</string>
     <string name="hist_param_h">Histerese h</string>
     <string name="hist_status_off">Histerese OFF</string>
-    <string name="hist_status_relay_on">Relé ligado</string>
-    <string name="hist_status_relay_off">Relé desligado</string>
+    <string name="hist_status_relay_on">Aquecedor ligado</string>
+    <string name="hist_status_relay_off">Aquecedor desligado</string>
     <string name="hist_save_error">Erro ao guardar histerese</string>
     <string name="hist_note">O relé liga quando T &lt; Tset − h e desliga quando T ≥ Tset; entre os dois valores mantém o estado (banda morta h) para evitar comutações rápidas. O setpoint é partilhado com o PID.</string>
 
@@ -232,21 +247,32 @@
 
     <!-- Software Suite (Home + Analytics + Logs + SICOC Studio + System Diagnostics) -->
     <string name="home_software_suite">Ferramentas de Software &amp; Análise</string>
-    <string name="home_tile_analytics">Análise &amp; VPD</string>
+    <string name="home_tile_analytics">Clima das Plantas</string>
     <string name="home_tile_logs">Logs do Sistema</string>
-    <string name="home_tile_sicoc">Estúdio SICOC</string>
+    <string name="home_tile_sql_logs">Registos SQL</string>
     <string name="home_tile_sysinfo">Diagnóstico</string>
 
-    <string name="analytics_header">Análise Agronómica</string>
-    <string name="analytics_psychro_title">Psicrometria Real (BME280)</string>
-    <string name="analytics_vpd">VPD</string>
+    <string name="analytics_header">Clima e Histórico</string>
+    <string name="analytics_psychro_title">Conforto da Estufa Agora</string>
+    <string name="analytics_temp_now">Temp. Ar</string>
+    <string name="analytics_hum_now">Humidade Ar</string>
+    <string name="analytics_fog_risk">Risco Orvalho</string>
+    <string name="analytics_coldest">Mais Fria</string>
+    <string name="analytics_average">Média</string>
+    <string name="analytics_warmest">Mais Quente</string>
+    <string name="analytics_on_target">No Alvo</string>
+    <string name="analytics_avg_diff">Desvio Méd.</string>
+    <string name="analytics_avg_fan">Vent. Média</string>
+    <string name="analytics_vpd">Equilíbrio Ar</string>
     <string name="analytics_dew_point">Ponto Orvalho</string>
-    <string name="analytics_margin">Margem (T−Tdp)</string>
-    <string name="analytics_history_title">Histórico Gravado (SQLite)</string>
+    <string name="analytics_margin">Risco Orvalho</string>
+    <string name="analytics_history_title">Histórico de Temperatura</string>
     <string name="analytics_refresh">Atualizar</string>
     <string name="analytics_export_csv">Exportar CSV</string>
     <string name="analytics_csv_empty">Ainda não existem leituras gravadas para exportar.</string>
-    <string name="analytics_pid_kpi_title">Desempenho PID em Malha Fechada (Real)</string>
+    <string name="analytics_pid_kpi_title">Precisão do Controlo Automático</string>
+    <string name="chart_fullscreen_reset">Repor Zoom</string>
+    <string name="chart_fullscreen_close">Fechar</string>
 
     <string name="logs_header">Logs do Sistema</string>
     <string name="logs_search_hint">Filtrar por palavra, sensor ou origem…</string>
@@ -257,14 +283,12 @@
     <string name="logs_auto_refresh">Atualização automática a cada 4 s</string>
     <string name="logs_empty">Sem registos de eventos para o filtro atual.</string>
 
-    <string name="sicoc_lab_header">Estúdio de Controlo SICOC</string>
-    <string name="sicoc_lab_active_title">Verificação do PID Discreto Ativo</string>
-    <string name="sicoc_lab_zn_title">Calculadora Ziegler-Nichols Digital</string>
-    <string name="sicoc_lab_zn_desc" formatted="false">Introduza os dados reais do ensaio ao degrau (Δu %, Δyss °C, t1 a 28,3%, t2 a 63,2%) para calcular FOPDT + atraso digital ZOH (τCD = τD + Ts/2).</string>
-    <string name="sicoc_lab_compute">Calcular Ganhos Digitais</string>
-    <string name="sicoc_lab_apply_pid">Aplicar Ganhos PID na Estufa #1</string>
-    <string name="sicoc_lab_invalid_input">Introduza números positivos válidos com t2 &gt; t1.</string>
-    <string name="sicoc_lab_applied_toast">Ganhos PID Ziegler-Nichols enviados ao Raspberry Pi!</string>
+    <string name="sql_logs_header">Registos SQL (SQLite)</string>
+    <string name="sql_logs_db_title">Base de Dados SQLite (raspberry/agriot.db)</string>
+    <string name="sql_logs_search_hint">Filtrar linhas por valor, data, nível ou palavra…</string>
+    <string name="sql_logs_loading">A consultar tabela SQLite…</string>
+    <string name="sql_logs_empty">Sem linhas SQLite para esta consulta.</string>
+    <string name="sql_logs_rows_count">%1$d linhas</string>
 
     <string name="sysinfo_title">Diagnóstico de Software e Ligação</string>
     <string name="sysinfo_subtitle">Latência do servidor, sessão ativa e limites de segurança</string>

@@ -298,14 +298,6 @@
                         android:layout_weight="1"
                         android:text="@string/reset" />
                 </LinearLayout>
-
-                <TextView
-                    style="@style/LabelSmall"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="@string/hist_note"
-                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
