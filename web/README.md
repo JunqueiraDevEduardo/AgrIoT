@@ -7,7 +7,9 @@
   <img src="https://img.shields.io/badge/Deploy-GitHub%20Pages%20CI%2FCD-2E7D3A?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions"/>
 </p>
 
-Browser-based companion dashboard for the **AgrIoT Smart Greenhouse** (**MEEC — DEE / ISEP — LAMEC**), written in **100% pure Kotlin** (DOM UI, CSS-in-Kotlin styling, interactive zoomable SVG charts, SICOC Practical Discrete PID math, Magnus-Tetens Agronomy VPD analytics, REST client, and bilingual EN/PT localization) with **zero JavaScript source files** and **zero simulations**.
+Browser-based companion dashboard for the **AgrIoT Smart Greenhouse** (**MEEC — DEE / ISEP — LAMEC**), written in **100% pure Kotlin** (Android-matched dark emerald `#10261A` / `#2E7D3A` visual theme, DOM UI, CSS-in-Kotlin styling, interactive zoomable SVG charts, SICOC Practical Discrete PID math, Magnus-Tetens Agronomy VPD analytics, REST client, and bilingual EN/PT localization) with **zero JavaScript source files** and **zero simulations**.
+
+> 📱 **See also:** [Root Repository README](../README.md) · [Android Mobile App README (`android/AgrIoTV2/`)](../android/AgrIoTV2/README.md) (includes continuous X/Y auto-rotating fullscreen charts, live Porto Open-Meteo comparison, and SQL View Logs).
 
 ---
 
@@ -30,7 +32,7 @@ cd web
 gradle jsBrowserDistribution --no-daemon
 ```
 
-The production bundle is generated in `web/build/dist/js/productionExecutable/`. Once built, simply start `raspberry/servidor.py` (or `android/AgrIoTV2/server/app.py`) and open **`http://100.94.67.33:5000/`** (or `http://localhost:5000/`) in any browser — Flask serves the compiled Kotlin Web Console automatically!
+The production bundle is generated in `web/build/dist/js/productionExecutable/` (and mirrored into `raspberry/static_web/` so Raspberry Pi deployments work immediately after `git pull` without needing Gradle on the Pi). Once started, `raspberry/servidor.py` (or `android/AgrIoTV2/server/app.py`) automatically serves the compiled Kotlin Web Console at **`http://100.94.67.33:5000/`** (or `http://localhost:5000/`) in any browser over Tailscale VPN!
 
 ### 2. Automatic GitHub Pages Workflow (`.github/workflows/deploy-web.yml`)
 

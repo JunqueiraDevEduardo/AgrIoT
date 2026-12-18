@@ -5,11 +5,12 @@
   <img src="https://img.shields.io/badge/Android-API%2024%E2%80%9334-2E7D3A?style=for-the-badge&logo=android&logoColor=white" alt="Android"/>
   <img src="https://img.shields.io/badge/Gradle-8.9%20%7C%20AGP%208.7.3-2B6CB0?style=for-the-badge&logo=gradle&logoColor=white" alt="Gradle"/>
   <img src="https://img.shields.io/badge/Data-100%25%20Live%20Telemetry-B45F06?style=for-the-badge" alt="Live Data"/>
-  <img src="https://img.shields.io/badge/i18n-English%20(Default)%20%2F%20PT-10261A?style=for-the-badge" alt="Bilingual"/>
+  <img src="https://img.shields.io/badge/i18n-British%20EN%20(en--GB)%20%2F%20PT--PT-10261A?style=for-the-badge" alt="Bilingual"/>
+  <img src="https://img.shields.io/badge/Tests-17%20JUnit%204%20Passing-1F6F3D?style=for-the-badge" alt="Tests"/>
   <img src="https://img.shields.io/badge/Milestone-R3%20Final%20Software-14532D?style=for-the-badge" alt="R3 Final"/>
 </p>
 
-Bilingual (**English default** / **Portuguese**) native Android companion software for the **AgrIoT Smart Greenhouse** (**MEEC — Automação e Sistemas, DEE / ISEP — LAMEC**, developed by **Eduardo Miguel Moreira Junqueira** `1251561` & **Pedro Miguel Ferreira Pinto** `1200919`). Built with a clean layered Kotlin architecture, **zero mock simulations**, custom pinch-to-zoom charts, analytical SICOC control-engineering tools, and native multi-page A4 technical PDF reporting.
+Bilingual (**British English `en-GB`** / **European Portuguese `pt-PT`**, following device locale until explicitly chosen) native Android companion software for the **AgrIoT Smart Greenhouse** (**MEEC — Automação e Sistemas, DEE / ISEP — LAMEC**, developed by **Eduardo Miguel Moreira Junqueira** `1251561` & **Pedro Miguel Ferreira Pinto** `1200919`). Built with a clean layered Kotlin architecture, **zero mock simulations**, continuous X/Y interactive charts with **hands-free landscape auto-rotation**, live **Porto, Portugal outdoor weather benchmarking (Open-Meteo)**, a live **SQLite View Logs** explorer, and native multi-page A4 technical PDF reporting.
 
 > 📚 **Related Academic & Engineering Documentation:**  
 > • [Root Repository README](../../README.md) — Full hardware/software overview & BOM  
@@ -122,11 +123,11 @@ erDiagram
 
 | SQLite Table | Engineering Behavior (`basedados.py`) | Android App Consumers (`RemoteRepository.kt`) |
 | :--- | :--- | :--- |
-| **`utilizadores`** | Salted Werkzeug `scrypt` hashes, role (`admin` / `utilizador`), greenhouse scope, active flag | `LoginActivity` (`POST /api/login`), `AdminFragment` CRUD (`/api/utilizadores`), `HomeFragment` RBAC switcher |
-| **`leituras`** | Indexed time-series (`idx_leituras_ts`), throttled 1 write/min (1,440/day), automatic **30-day retention** | `SensoresFragment` (24 h history + 30 min zoom chart), `AnalyticsFragment` (`GET /api/historico`, CSV export), `ReportPdfGenerator` |
-| **`atuadores`** | Desired app command flags; manual fan & heater forced **OFF** on power-loss recovery | `AtuadoresFragment`, `PwmFragment`, `PidFragment`, `HistFragment` (`GET/PUT /api/atuadores`) |
-| **`parametros`** | Persists `setpoint`, `h`, `kp`, `ki`, `kd`, `n`, `duty_manual` across reboots (clamped by `LIMITES`) | `PidFragment`, `HistFragment`, `PwmFragment`, `SicocLabFragment` (`GET/PUT /api/pid`, `/api/histerese`) |
-| **`eventos`** | Audit trail & fault log (`servidor` / `agriot`, severity `INFO` / `AVISO` / `ERRO`, 30-day retention) | `LogsFragment` (`GET /api/eventos`, 4 s live console), `ReportPdfGenerator` (A4 PDF error-log table) |
+| **`utilizadores`** | Salted Werkzeug `scrypt` hashes, role (`admin` / `utilizador`), greenhouse scope, active flag | `LoginActivity` (`POST /api/login`), `AdminFragment` CRUD (`/api/utilizadores`), `SqlLogsFragment` (admin table view), `HomeFragment` RBAC switcher |
+| **`leituras`** | Indexed time-series (`idx_leituras_ts`), throttled 1 write/min (1,440/day), automatic **30-day retention** | `SensoresFragment` (24 h history + 30 min zoom chart), `AnalyticsFragment` (`GET /api/historico`, CSV export), `SqlLogsFragment`, `ReportPdfGenerator` |
+| **`atuadores`** | Desired app command flags; manual fan & heater forced **OFF** on power-loss recovery | `AtuadoresFragment`, `PwmFragment`, `PidFragment` (direct PID switch), `HistFragment`, `SqlLogsFragment` (`GET/PUT /api/atuadores`) |
+| **`parametros`** | Persists `setpoint`, `h`, `kp`, `ki`, `kd`, `n`, `duty_manual` across reboots (clamped by `LIMITES`) | `PidFragment`, `HistFragment`, `PwmFragment`, `SqlLogsFragment` (`GET/PUT /api/pid`, `/api/histerese`) |
+| **`eventos`** | Audit trail & fault log (`servidor` / `agriot`, severity `INFO` / `AVISO` / `ERRO`, 30-day retention) | `LogsFragment` (`GET /api/eventos`, 4 s live console), `SqlLogsFragment`, `ReportPdfGenerator` (A4 PDF error-log table) |
 
 > **Concurrency & Reliability:** `PRAGMA journal_mode=WAL` + per-request `sqlite3.connect(..., timeout=10)` allows the Android app to poll `GET /api/sensores`, `GET /api/eventos`, and `GET /api/historico` concurrently while the Raspberry Pi commits 1-minute telemetry snapshots — preventing `database is locked` errors and protecting the SD card against unexpected power loss.
 
@@ -154,11 +155,11 @@ Before writing Kotlin code, the software architecture and user interface were de
 
 | Software Area | R2 Historical Design (Nov 2026) | R3 Final Kotlin Implementation (Current — New) |
 | :--- | :--- | :--- |
-| **Telemetry & Charts** | Static 24 h temperature mockup; PID screen mocked with `"A simular"` | **100% live 2-second hardware telemetry (zero simulations)**; custom multi-touch **pinch-to-zoom** charts across Sensors (30-min 4-sensor + 3-actuator overlay), PID, Hysteresis, and Manual PWM |
-| **Control Screens** | 1 combined PID mockup (`Kp, Ki, Kd`) | Dedicated **SICOC Practical PID** (`Setpoint, Kp, Ki, Kd, Filter N` + live discrete model $T_s, T_i, T_d, T_t, a_d, b_d, C_1, C_2, C_3$), **Hysteresis Heating**, and **Manual PWM Fan** (`0–5000 RPM` tachometer curve + quick presets) |
-| **Software Engineering Suite** | Not present in R2 mockups | **4 new analytical screens** on Home: **Agronomy Analytics & VPD + CSV export**, **Live SQLite Logs Console**, **SICOC Control Studio** (Schur $|z_p|<1$ + Digital ZN), and **System Diagnostics** (live HTTP ping) |
+| **Telemetry & Charts** | Static 24 h temperature mockup; PID screen mocked with `"A simular"` | **100% live 2-second hardware telemetry (zero simulations)**; custom **continuous X/Y charts** (`LineChartView`) with labelled units, optional dual `°C / PWM %` Y-axes, **Y-only zoom + fixed X-axis** on PID, tap & **hands-free physical phone auto-rotation** to landscape fullscreen (`ChartFullscreenActivity`), plus live **Porto (PT) outdoor weather comparison** (Open-Meteo API) |
+| **Control Screens** | 1 combined PID mockup (`Kp, Ki, Kd`) | Dedicated **PID Control** (direct ON/OFF switch, split **Temperature/Setpoint** + **Error/PWM** cards, `Setpoint/Kp/Ki/Kd` sliders, `PAUSE / START / CLEAR`), **Hysteresis Heating** (clean `"Heater"` labels), and **Manual PWM Fan** (`0–5000 RPM` tachometer curve + quick presets) |
+| **Software Engineering Suite** | Not present in R2 mockups | **4 accessible modules** on Home: **Plant Climate & History + CSV** (plain-language comfort, dew risk, Porto comparison, control accuracy), **Live System Logs Console**, **SQL View Logs** (live `agriot.db` table inspector + CSV), and **System Diagnostics** (live HTTP ping) |
 | **Admin & Reporting** | Basic user CRUD (`ADM-001`, `CLI-001..003`) | Hardened RBAC (`AGRIOT-SYSADMIN`, `PEDRO_PINTO`, `EDUARDO_JUNQUEIRA`), `Estufa #1 / #2` switcher, hardware-lock guard on reserved `Estufa #2`, and **multi-page A4 Technical PDF Report** generator |
-| **Localization & Visuals** | Portuguese only | **Bilingual English (default) & Portuguese** with instant in-app switching, upgraded Material vector icons, and high-contrast status indicators |
+| **Localization & Visuals** | Portuguese only | **Bilingual British English (`en-GB`) & European Portuguese (`pt-PT`)** respecting device locale via `AppCompatDelegate.setApplicationLocales` + `LocaleList`, vertically centred Login with fixed eye toggle (`OFF` when hidden), and upgraded Material vector icons |
 
 ---
 
@@ -167,21 +168,29 @@ Before writing Kotlin code, the software architecture and user interface were de
 ### Hardware Monitoring & Control Tabs (`Estufa #1`)
 | Screen | Kotlin / XML Files | Real-Time Functionality |
 | :--- | :--- | :--- |
+| **Login** | `LoginActivity.kt`, `activity_login.xml` | Portrait-locked vertically centred sign-in card, deterministic password eye toggle (`ic_eye_off` when hidden → `ic_eye` when visible), Bearer-token login, and Settings gear shortcut. |
 | **Home Dashboard** | `HomeFragment.kt`, `fragment_home.xml` | Live 1 s clock, mini sensor KPIs, Admin 1-tap `Estufa #1 / #2` switcher, no-hardware banner for `Estufa #2`, and 2×2 Software Suite launcher. |
-| **Live Sensors (30 m)** | `SensoresFragment.kt`, `fragment_sensores.xml` | Live BME280 + ADS1115 cards with status chips and a pinch-to-zoom 30-minute multi-series chart overlaying all 4 sensors (solid) + 3 actuators (dashed). |
-| **Actuators** | `AtuadoresFragment.kt`, `fragment_atuadores.xml` | Real-time switches for LED, Fan, Manual PWM slider, Heater, SICOC PID, and Hysteresis with automatic UI interlocks when closed-loop control is active. |
-| **SICOC Practical PID** | `PidFragment.kt`, `fragment_pid.xml`, `Pid.kt` | Zoomable live response chart, sliders for `Setpoint`, `Kp`, `Ki`, `Kd`, and derivative filter `N`, plus live analytical SICOC readout ($T_s, T_i, T_d, T_t, a_d, b_d, C_1, C_2, C_3$). |
-| **Hysteresis Heating** | `HistFragment.kt`, `fragment_hist.xml` | Zoomable live chart showing Temperature, Setpoint, Lower Threshold ($T_{\text{set}} - h$), and GPIO17 relay state with switch count, ON %, and ripple amplitude. |
-| **Manual PWM Fan** | `PwmFragment.kt`, `fragment_pwm.xml` | Zoomable chart with live tachometer RPM (`0–5000 RPM` scale), duty %, continuous slider, high-contrast quick presets (`OFF`, `25%`, `50%`, `75%`, `100%`), and PID lock banner. |
+| **Live Sensors (30 m)** | `SensoresFragment.kt`, `PortoWeatherClient.kt`, `fragment_sensores.xml` | Live BME280 + ADS1115 cards, continuous X/Y 30-minute multi-series chart (4 solid sensors + 3 dashed actuators), plus live **Porto, Portugal (Open-Meteo)** outdoor weather comparison card (`Δ Temp`, `Δ Hum`, plain bilingual summary). |
+| **Actuators** | `AtuadoresFragment.kt`, `fragment_atuadores.xml` | Real-time switches for LED, Fan, Manual PWM slider, Heater, PID, and Hysteresis with automatic UI interlocks when closed-loop control is active. |
+| **PID Control** | `PidFragment.kt`, `Pid.kt`, `fragment_pid.xml` | Direct **Automatic PID Control** ON/OFF switch, two separate continuous charts (**Temperature & Setpoint** `5..45 °C` + **PID Error `T−Tset` & Fan PWM %** `-20..+20 °C` / `0..100%` with dashed `0 °C` line), Y-only pinch-to-zoom with fixed 4-minute X-axis, `Setpoint / Kp / Ki / Kd` sliders, and `PAUSE` / `START` / `CLEAR` buttons. |
+| **Hysteresis Heating** | `HistFragment.kt`, `fragment_hist.xml` | Continuous X/Y zoomable chart showing Temperature, Setpoint, lower threshold ($T_{\text{set}} - h$), and `"Heater"` / `"Aquecedor"` state with switch count, ON %, and amplitude. |
+| **Manual PWM Fan** | `PwmFragment.kt`, `fragment_pwm.xml` | Continuous X/Y chart with dual `°C` / `PWM %` Y-axes, live tachometer RPM (`0–5000 RPM`), continuous slider, high-contrast quick presets (`OFF`, `25%`, `50%`, `75%`, `100%`), and PID lock banner. |
+| **Fullscreen Horizontal Chart** | `ChartFullscreenActivity.kt`, `activity_chart_fullscreen.xml` | Dedicated `sensorLandscape` viewer opened either by **tapping any chart** or **physically rotating the phone sideways** (auto-closes when rotated upright), with live 2 s polling, pinch-to-zoom, Reset Zoom, and legend bar. |
 
 ### Software Engineering Suite (Zero Simulation, 100% Real Data & Analytics)
 | Tool | Kotlin / XML Files | Engineering Capability |
 | :--- | :--- | :--- |
-| **Agronomy Analytics & VPD** | `AnalyticsFragment.kt`, `TelemetryAnalytics.kt`, `fragment_analytics.xml` | Live Magnus-Tetens **Dew Point** ($T_{\text{dp}}$), **Vapor Pressure Deficit (VPD, kPa)**, agronomic zone badge, SQLite history statistics, live PID MAE/RMSE/In-Band %, and **1-tap CSV export**. |
+| **Plant Climate & History** | `AnalyticsFragment.kt`, `TelemetryAnalytics.kt`, `PortoWeatherClient.kt`, `fragment_analytics.xml` | Plain-language greenhouse comfort advice, 3-level dew/condensation risk (`Safe` / `Medium` / `High`), live **Porto, PT outside-vs-inside** comparison, recorded Coldest/Average/Warmest history chart, automatic control accuracy (`On Target %`, `Avg Diff`, `Avg Fan`), and **1-tap CSV export**. |
 | **Live System Logs Console** | `LogsFragment.kt`, `fragment_logs.xml`, `item_event_log.xml` | Real-time persisted event feed from `GET /api/eventos` with severity pills (`ALL`, `ERROR`, `WARN`, `INFO`), keyword search, and 4 s auto-refresh. |
-| **SICOC Control Studio** | `SicocLabFragment.kt`, `SicocTuningAdvisor.kt`, `fragment_sicoc_lab.xml` | Live $z$-plane Schur stability verifier ($|z_p| = a_d < 1$), sampling ratio ($\omega_s / \omega_{BW}$), ZOH phase lag, and interactive **Two-Point FOPDT + Digital Ziegler-Nichols** calculator with 1-tap apply to `Estufa #1`. |
+| **SQL View Logs** | `SqlLogsFragment.kt`, `fragment_sql_logs.xml`, `ic_sql_db.xml` | Live read-only SQLite viewer for `raspberry/agriot.db` (`leituras`, `eventos`, `parametros`, `atuadores`, admin-only `utilizadores`) with live `SELECT` SQL preview bar, keyword filter, monospaced zebra-striped table with `ERRO`/`AVISO` highlights, Refresh, and **1-tap CSV export**. |
 | **System Diagnostics** | `SystemInfoDialog.kt`, `dialog_about_system.xml` | Live authenticated HTTP latency ping (ms), Server URL, active user/role/greenhouse matrix, control $T_s = 2.0\text{ s}$, and $45^\circ\text{C}$ cutoff verification. |
 | **Admin A4 PDF Reports** | `AdminFragment.kt`, `ReportPdfGenerator.kt`, `dialog_relatorio.xml` | Multi-page A4 technical PDF with calendar date, clock timestamp, telemetry, Dew Point/VPD, SICOC stability check, hardware diagnostics, users, alerts, and full error-log table via `FileProvider`. |
+
+### Key Mobile Engineering Methodologies Added in R3
+1. **Continuous Dual-Axis Chart Engine (`LineChartView.kt`):** Renders crisp vertical/horizontal grid lines, adaptive numeric tick precision when zoomed, optional secondary right Y-axis (`PWM %`), dashed `0 °C` error baseline, midpoint quadratic Bézier curve smoothing, and per-chart axis zoom locking (`zoomXEnabled = false` on PID charts for Y-only zoom over a fixed 4-minute X-axis).
+2. **Hands-Free Accelerometer Auto-Rotation (`MainActivity.kt` ↔ `ChartFullscreenActivity.kt`):** Keeps `MainActivity` cleanly locked in portrait while listening to `OrientationEventListener` (`60°–120°` / `240°–300°` with a `350 ms` stability debounce) to auto-open `ChartFullscreenActivity` on any chart screen without touch, and auto-return when rotated back upright (`0°–30°` / `330°–359°`) with a portrait-reset guard preventing close-button re-trigger loops.
+3. **External Weather Benchmarking (`PortoWeatherClient.kt`):** Uses HTTPS `HttpURLConnection` against the free keyless **Open-Meteo** API (`41.1579° N, −8.6291° W` — Porto / ISEP) with a 5-minute thread-safe TTL cache, pure-Kotlin JSON extraction (zero third-party libraries, 100% JVM-testable), and graceful offline fallback so greenhouse telemetry is never blocked.
+4. **Deterministic Per-App Locale Switching (`LanguageManager.kt`):** Reads the device's system locale (`Resources.getSystem()`) until the user explicitly chooses `en-GB` (`Locale.UK`) or `pt-PT` (`Locale("pt", "PT")`), persisting the choice and applying it consistently via `AppCompatDelegate.setApplicationLocales` and `Configuration.setLocales(LocaleList)`.
 
 ---
 
@@ -242,7 +251,7 @@ Alongside the Android mobile app, the AgrIoT software stack includes a **100% pu
 - **Backend CORS & Direct Raspberry Pi Serving:** `raspberry/servidor.py` and `android/AgrIoTV2/server/app.py` emit `CORS` + `Access-Control-Allow-Private-Network: true` headers and automatically serve `web/build/dist/js/productionExecutable/` at `http://100.94.67.33:5000/`.
 - **Automated GitHub Pages CI/CD:** [`.github/workflows/deploy-web.yml`](../../.github/workflows/deploy-web.yml) runs `gradle jsNodeTest`, compiles `gradle jsBrowserDistribution`, and deploys the live static site to GitHub Pages on every push to `main`.
 
-### Automated Kotlin Unit Test Suites (27 Tests — 0 Failures)
+### Automated Kotlin Unit Test Suites (28 Tests — 0 Failures)
 
 Just like `raspberry/testes/` verifies the Python hardware & backend layers, both Kotlin clients include automated unit test suites:
 
@@ -250,7 +259,7 @@ Just like `raspberry/testes/` verifies the Python hardware & backend layers, bot
 | :--- | :--- | :--- | :--- |
 | **`SicocControlMathTest.kt`** (7 tests) | `app/src/test/java/pt/isep/agriot/` | `./gradlew testDebugUnitTest` | `SicocPidMath` ($T_i, T_d, T_t, a_d, b_d, C_1, C_2, C_3$, $D(z)$), Two-Point FOPDT, Digital ZOH $\tau_{CD}$, Digital Ziegler-Nichols (P/PI/PID), $\omega_s/\omega_{BW}$, Schur $|z_p|<1$ stability |
 | **`TelemetryAnalyticsTest.kt`** (4 tests) | `app/src/test/java/pt/isep/agriot/` | `./gradlew testDebugUnitTest` | Magnus-Tetens SVP, Dew Point, VPD (kPa) across all 5 agronomic zones (EN/PT), OLS slope & stats, closed-loop MAE/RMSE/In-Band % KPIs |
-| **`InputValidatorsAndTrackersTest.kt`** (5 tests) | `app/src/test/java/pt/isep/agriot/` | `./gradlew testDebugUnitTest` | URL normalization, account ID/password strength, `LIMITES` clamping (`NaN`/bounds), `Estufa #1/#2` RBAC & hardware lock, live tracker buffers (`5000 RPM` scale) |
+| **`InputValidatorsAndTrackersTest.kt`** (6 tests) | `app/src/test/java/pt/isep/agriot/` | `./gradlew testDebugUnitTest` | URL normalization, account ID/password strength, `LIMITES` clamping (`NaN`/bounds), `Estufa #1/#2` RBAC & hardware lock, live tracker buffers (`5000 RPM` scale + `LivePidTracker.erros`), and `PortoWeatherClient` Open-Meteo JSON parsing & bilingual indoor/outdoor deltas |
 | **`SicocMathWebTest.kt`** (6 tests) | `web/src/jsTest/kotlin/pt/isep/agriot/web/` | `gradle -p web jsNodeTest` | Web Console SICOC PID, sampling adequacy, Digital ZN, Magnus-Tetens Dew Point/VPD, closed-loop KPIs, portable formatting |
 | **`ModelsChartsI18nWebTest.kt`** (5 tests) | `web/src/jsTest/kotlin/pt/isep/agriot/web/` | `gradle -p web jsNodeTest` | Web RBAC (`AGRIOT-SYSADMIN`, `PEDRO_PINTO`, `EDUARDO_JUNQUEIRA`), `LIMITES` clamping, 900-sample rolling buffer, SVG chart generation & zoom, EN/PT toggle |
 
