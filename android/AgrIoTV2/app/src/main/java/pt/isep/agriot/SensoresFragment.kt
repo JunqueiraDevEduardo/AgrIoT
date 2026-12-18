@@ -33,9 +33,17 @@ class SensoresFragment : Fragment(R.layout.fragment_sensores) {
 
     override fun onViewCreated(v: View, savedInstanceState: Bundle?) {
         chart = v.findViewById(R.id.chartTemp)
+        chart.maxPoints = 0
+        chart.xStepSeconds = 3.0
         chart.yMin = 0.0
         chart.yMax = 100.0
+        chart.yUnit = "%"
+        chart.yDecimals = 0
+        chart.yAxisTitle = "0–100%"
         chart.zoomEnabled = true
+        chart.onChartTap = {
+            ChartFullscreenActivity.open(requireContext(), ChartFullscreenActivity.MODE_SENSORS)
+        }
         v.findViewById<TextView>(R.id.valTemp).text = "--"
         v.findViewById<TextView>(R.id.valHumAr).text = "--"
         v.findViewById<TextView>(R.id.valHumSolo).text = "--"
@@ -88,16 +96,17 @@ class SensoresFragment : Fragment(R.layout.fragment_sensores) {
         chart.setData(series)
     }
 
-    /** Fetches live sensors & actuators from `servidor.py`, updates value cards, and records a 30-min point. */
+    /** Fetches live sensors, actuators, and Porto outdoor weather (cached 5 min) and updates cards & chart. */
     private fun load() {
         runAsync({
             val repo = Backend.repo()
             val s = repo.sensores()
             val a = repo.atuadores()
-            s to a
+            val porto = PortoWeatherClient.fetchCurrent()
+            Triple(s, a, porto)
         }) { r ->
             if (!isAdded || view == null) return@runAsync
-            r.onSuccess { (s, a) ->
+            r.onSuccess { (s, a, porto) ->
                 val v = requireView()
                 val bmeOk = s.online && s.temperaturaValida
                 val soloOk = s.online && s.humidadeSoloValida
@@ -127,12 +136,48 @@ class SensoresFragment : Fragment(R.layout.fragment_sensores) {
                     setChipInvalid(R.id.chipHumSolo, if (!s.online) getString(R.string.hw_offline) else getString(R.string.unstable_reading))
                 }
 
+                renderPortoComparison(v, s, bmeOk, porto)
                 LiveSensors30mTracker.record(s, a)
                 renderMultiSeriesChart()
             }
             r.onFailure {
                 Toast.makeText(requireContext(), it.message ?: getString(R.string.error_generic), Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    /** Populates the Porto, Portugal outdoor vs. greenhouse comparison card. */
+    private fun renderPortoComparison(v: View, s: Sensores, bmeOk: Boolean, porto: PortoWeather?) {
+        val tvTemp = v.findViewById<TextView>(R.id.tvPortoTemp)
+        val tvHum = v.findViewById<TextView>(R.id.tvPortoHum)
+        val tvDT = v.findViewById<TextView>(R.id.tvPortoDeltaTemp)
+        val tvDH = v.findViewById<TextView>(R.id.tvPortoDeltaHum)
+        val tvSummary = v.findViewById<TextView>(R.id.tvPortoSummary)
+
+        if (porto == null) {
+            tvTemp.text = "-- °C"
+            tvHum.text = "-- %"
+            tvDT.text = "-- °C"
+            tvDH.text = "-- %"
+            tvSummary.text = getString(R.string.porto_unavailable)
+            return
+        }
+
+        tvTemp.text = "${fmt(porto.temperatureC, 1)} °C"
+        tvHum.text = "${fmt(porto.humidityPct, 0)} %"
+        if (bmeOk) {
+            tvDT.text = PortoWeatherClient.formatSignedDelta(s.temperatura - porto.temperatureC, "°C", 1)
+            tvDH.text = PortoWeatherClient.formatSignedDelta(s.humidadeAr - porto.humidityPct, "%", 0)
+            tvSummary.text = PortoWeatherClient.formatComparisonSummary(
+                s.temperatura,
+                s.humidadeAr,
+                porto,
+                LanguageManager.isEnglish(requireContext())
+            )
+        } else {
+            tvDT.text = "-- °C"
+            tvDH.text = "-- %"
+            tvSummary.text = getString(R.string.porto_source_badge) + " · Porto, PT"
         }
     }
 }

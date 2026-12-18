@@ -39,10 +39,17 @@ class HistFragment : Fragment(R.layout.fragment_hist) {
 
     override fun onViewCreated(v: View, savedInstanceState: Bundle?) {
         chart = v.findViewById(R.id.chartHist)
-        chart.maxPoints = LiveHistTracker.MAX_POINTS
+        chart.maxPoints = 0
+        chart.xStepSeconds = Params.TS
         chart.yMin = 5.0
         chart.yMax = 45.0
+        chart.yUnit = "°C"
+        chart.yDecimals = 0
+        chart.yAxisTitle = "Temp (°C)"
         chart.zoomEnabled = true
+        chart.onChartTap = {
+            ChartFullscreenActivity.open(requireContext(), ChartFullscreenActivity.MODE_HIST)
+        }
         chip = v.findViewById(R.id.chipSimH)
         btnPausar = v.findViewById(R.id.btnPausarH)
         mComut = v.findViewById(R.id.hComut)

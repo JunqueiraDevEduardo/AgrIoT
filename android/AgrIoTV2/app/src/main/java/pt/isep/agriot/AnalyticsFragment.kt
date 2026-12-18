@@ -18,32 +18,40 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Agronomy & Psychrometrics Analytics screen powered strictly by live real-world measurements.
- *
- * Computes and displays:
- * 1. Live Dew Point ($T_{dp}$), Vapor Pressure Deficit (VPD, kPa), condensation margin,
- *    and agronomic comfort zone from real BME280 readings.
- * 2. Descriptive statistics and pinch-to-zoom trend chart over real SQLite history rows
- *    fetched from `GET /api/historico`.
- * 3. Live closed-loop PID regulation KPIs (MAE, RMSE, max error, in-band %) from [LivePidTracker].
- * 4. One-tap CSV export via Android [FileProvider] for spreadsheet or MATLAB analysis.
+ * Plant Climate & History screen built for everyday clarity using 100% live real measurements.
+ * Translates underlying psychrometrics and database statistics into plain, actionable greenhouse
+ * insights understandable by anyone (comfort level, condensation risk, min/avg/max temperature,
+ * automatic control accuracy, horizontal fullscreen chart, and 1-tap CSV export).
  */
 class AnalyticsFragment : Fragment(R.layout.fragment_analytics) {
 
     // Main-thread scheduler for periodic live telemetry updates.
     private val handler = Handler(Looper.getMainLooper())
 
-    // Cached SQLite history rows returned by GET /api/historico (used for statistics and CSV export).
+    // Cached SQLite history rows returned by GET /api/historico (used for chart, summary, and CSV export).
     private var lastHistory: List<LeituraHistorico> = emptyList()
 
     // Bound UI references.
     private lateinit var chipStatus: TextView
-    private lateinit var tvVpdZoneBadge: TextView
-    private lateinit var tvVpdVal: TextView
-    private lateinit var tvDewPointVal: TextView
-    private lateinit var tvMarginVal: TextView
+    private lateinit var tvClimateStatusBadge: TextView
+    private lateinit var tvClimateAdvice: TextView
+    private lateinit var tvComfortTemp: TextView
+    private lateinit var tvComfortHum: TextView
+    private lateinit var tvCondensationRisk: TextView
+    private lateinit var tvDewExplanation: TextView
+    private lateinit var tvPortoTemp: TextView
+    private lateinit var tvPortoHum: TextView
+    private lateinit var tvPortoDT: TextView
+    private lateinit var tvPortoDH: TextView
+    private lateinit var tvPortoSummary: TextView
     private lateinit var chartHistory: LineChartView
-    private lateinit var tvHistoryStats: TextView
+    private lateinit var tvHistMin: TextView
+    private lateinit var tvHistAvg: TextView
+    private lateinit var tvHistMax: TextView
+    private lateinit var tvHistoryTrend: TextView
+    private lateinit var tvAccOnTarget: TextView
+    private lateinit var tvAccDeviation: TextView
+    private lateinit var tvAccFanAvg: TextView
     private lateinit var tvPidKpiBody: TextView
 
     // Periodic refresh runnable triggered every 5 seconds while visible.
@@ -55,65 +63,83 @@ class AnalyticsFragment : Fragment(R.layout.fragment_analytics) {
     }
 
     override fun onViewCreated(v: View, savedInstanceState: Bundle?) {
-        // Bind header and status badge views.
+        // Bind header and navigation actions.
         chipStatus = v.findViewById(R.id.chipAnalyticsStatus)
         v.findViewById<View>(R.id.btnAnalyticsBack).setOnClickListener {
             parentFragmentManager.popBackStack()
         }
 
-        // Bind psychrometric metric cards.
-        tvVpdZoneBadge = v.findViewById(R.id.tvVpdZoneBadge)
-        tvVpdVal = v.findViewById(R.id.tvVpdVal)
-        tvDewPointVal = v.findViewById(R.id.tvDewPointVal)
-        tvMarginVal = v.findViewById(R.id.tvMarginVal)
+        // Bind plain-language greenhouse comfort cards.
+        tvClimateStatusBadge = v.findViewById(R.id.tvClimateStatusBadge)
+        tvClimateAdvice = v.findViewById(R.id.tvClimateAdvice)
+        tvComfortTemp = v.findViewById(R.id.tvComfortTemp)
+        tvComfortHum = v.findViewById(R.id.tvComfortHum)
+        tvCondensationRisk = v.findViewById(R.id.tvCondensationRisk)
+        tvDewExplanation = v.findViewById(R.id.tvDewExplanation)
 
-        // Bind zoomable historical SQLite chart and statistical readouts.
+        // Bind live Porto, Portugal outdoor weather comparison card.
+        tvPortoTemp = v.findViewById(R.id.tvAnalyticsPortoTemp)
+        tvPortoHum = v.findViewById(R.id.tvAnalyticsPortoHum)
+        tvPortoDT = v.findViewById(R.id.tvAnalyticsPortoDT)
+        tvPortoDH = v.findViewById(R.id.tvAnalyticsPortoDH)
+        tvPortoSummary = v.findViewById(R.id.tvAnalyticsPortoSummary)
+
+        // Bind zoomable historical chart (rotating phone or tapping opens full-screen horizontal view).
         chartHistory = v.findViewById(R.id.chartAnalyticsHistory)
+        chartHistory.maxPoints = 0
+        chartHistory.xStepSeconds = 60.0
+        chartHistory.yUnit = "°C"
+        chartHistory.yDecimals = 1
+        chartHistory.yAxisTitle = "Temp (°C)"
         chartHistory.zoomEnabled = true
-        tvHistoryStats = v.findViewById(R.id.tvHistoryStats)
+        chartHistory.onChartTap = {
+            ChartFullscreenActivity.open(requireContext(), ChartFullscreenActivity.MODE_HISTORY)
+        }
+        tvHistMin = v.findViewById(R.id.tvHistMin)
+        tvHistAvg = v.findViewById(R.id.tvHistAvg)
+        tvHistMax = v.findViewById(R.id.tvHistMax)
+        tvHistoryTrend = v.findViewById(R.id.tvHistoryTrend)
+
+        // Bind plain-language automatic control accuracy summary.
+        tvAccOnTarget = v.findViewById(R.id.tvAccOnTarget)
+        tvAccDeviation = v.findViewById(R.id.tvAccDeviation)
+        tvAccFanAvg = v.findViewById(R.id.tvAccFanAvg)
         tvPidKpiBody = v.findViewById(R.id.tvPidKpiBody)
 
-        // Wire manual refresh and CSV export buttons.
-        v.findViewById<Button>(R.id.btnRefreshAnalytics).setOnClickListener {
-            loadAllAnalytics()
-        }
-        v.findViewById<Button>(R.id.btnExportCsv).setOnClickListener {
-            exportHistoryCsv()
-        }
+        // Wire refresh and CSV download buttons.
+        v.findViewById<Button>(R.id.btnRefreshAnalytics).setOnClickListener { loadAllAnalytics(forceWeather = true) }
+        v.findViewById<Button>(R.id.btnExportCsv).setOnClickListener { exportHistoryCsv() }
 
-        // Render initial closed-loop KPIs already collected in LivePidTracker.
-        renderClosedLoopKpis()
+        renderControlAccuracy()
     }
 
     override fun onResume() {
         super.onResume()
-        // Start periodic real-data refresh when the screen becomes active.
         handler.post(refreshTick)
     }
 
     override fun onPause() {
         super.onPause()
-        // Stop background polling while screen is paused.
         handler.removeCallbacksAndMessages(null)
     }
 
-    /**
-     * Fetches live sensor telemetry (`GET /api/sensores`) and persisted SQLite history
-     * (`GET /api/historico`) off the main thread, then updates all analytics cards.
-     */
-    private fun loadAllAnalytics() {
+    /** Fetches live sensor readings, SQLite history, and live Porto outdoor weather off the UI thread. */
+    private fun loadAllAnalytics(forceWeather: Boolean = false) {
         runAsync({
             val repo = Backend.repo()
             val live = repo.sensores()
             val history = runCatching { repo.historico(120) }.getOrDefault(emptyList())
-            live to history
+            val porto = PortoWeatherClient.fetchCurrent(forceRefresh = forceWeather)
+            Triple(live, history, porto)
         }) { result ->
             if (!isAdded || view == null) return@runAsync
-            result.onSuccess { (live, history) ->
+            result.onSuccess { (live, history, porto) ->
                 lastHistory = history
-                renderPsychrometrics(live)
-                renderHistoryStats(history)
-                renderClosedLoopKpis()
+                LiveHistoryCache.update(history)
+                renderPlantComfort(live)
+                renderPortoComparison(live, porto)
+                renderHistorySummary(history)
+                renderControlAccuracy()
             }
             result.onFailure {
                 chipStatus.text = getString(R.string.offline)
@@ -121,31 +147,117 @@ class AnalyticsFragment : Fragment(R.layout.fragment_analytics) {
         }
     }
 
-    /** Updates the Dew Point, VPD, condensation margin, and agronomic comfort badge. */
-    private fun renderPsychrometrics(live: Sensores) {
+    /** Displays live Porto, Portugal outside temperature/humidity alongside greenhouse interior deltas. */
+    private fun renderPortoComparison(live: Sensores, porto: PortoWeather?) {
+        if (porto == null) {
+            tvPortoTemp.text = "-- °C"
+            tvPortoHum.text = "-- %"
+            tvPortoDT.text = "-- °C"
+            tvPortoDH.text = "-- %"
+            tvPortoSummary.text = getString(R.string.porto_unavailable)
+            return
+        }
+        tvPortoTemp.text = "${fmt(porto.temperatureC, 1)} °C"
+        tvPortoHum.text = "${fmt(porto.humidityPct, 0)} %"
+        if (live.online && live.temperaturaValida) {
+            tvPortoDT.text = PortoWeatherClient.formatSignedDelta(live.temperatura - porto.temperatureC, "°C", 1)
+            tvPortoDH.text = PortoWeatherClient.formatSignedDelta(live.humidadeAr - porto.humidityPct, "%", 0)
+            tvPortoSummary.text = PortoWeatherClient.formatComparisonSummary(
+                live.temperatura,
+                live.humidadeAr,
+                porto,
+                LanguageManager.isEnglish(requireContext())
+            )
+        } else {
+            tvPortoDT.text = "-- °C"
+            tvPortoDH.text = "-- %"
+            tvPortoSummary.text = getString(R.string.porto_source_badge) + " · Porto, PT"
+        }
+    }
+
+    /** Converts real temperature & humidity into simple, everyday plant comfort guidance. */
+    private fun renderPlantComfort(live: Sensores) {
         val isEn = LanguageManager.isEnglish(requireContext())
         if (!live.online || !live.temperaturaValida) {
             chipStatus.text = getString(R.string.offline)
-            tvVpdVal.text = "-- kPa"
-            tvDewPointVal.text = "-- °C"
-            tvMarginVal.text = "-- °C"
-            tvVpdZoneBadge.text = getString(R.string.hw_offline)
+            tvComfortTemp.text = "-- °C"
+            tvComfortHum.text = "-- %"
+            tvCondensationRisk.text = "--"
+            tvClimateStatusBadge.text = getString(R.string.hw_offline)
+            tvClimateAdvice.text = if (isEn) {
+                "Waiting for live readings from Estufa #1."
+            } else {
+                "A aguardar leituras em tempo real da Estufa #1."
+            }
+            tvDewExplanation.text = ""
             return
         }
+
         chipStatus.text = getString(R.string.simulating)
         val p = TelemetryAnalytics.computePsychrometrics(live.temperatura, live.humidadeAr)
-        tvVpdVal.text = "${fmt(p.vpdKpa, 2)} kPa"
-        tvDewPointVal.text = "${fmt(p.dewPointC, 1)} °C"
-        tvMarginVal.text = "+${fmt(p.condensationMarginC, 1)} °C"
-        tvVpdZoneBadge.text = TelemetryAnalytics.formatVpdZone(p.zone, isEn)
+        tvComfortTemp.text = "${fmt(live.temperatura, 1)} °C"
+        tvComfortHum.text = "${fmt(live.humidadeAr, 0)} %"
+
+        // Translate VPD comfort zone into clear human-friendly status + practical action.
+        val (badge, advice, okStyle) = when (p.zone) {
+            TelemetryAnalytics.VpdZone.TOO_HUMID -> Triple(
+                if (isEn) "Too Humid (Mould Risk)" else "Muito Húmido (Risco de Bolor)",
+                if (isEn) "Air is very damp. Turn on ventilation to keep leaves dry and prevent mould."
+                else "O ar está muito húmido. Ligue a ventilação para secar as folhas e evitar fungos.",
+                false
+            )
+            TelemetryAnalytics.VpdZone.PROPAGATION -> Triple(
+                if (isEn) "Great for Seedlings" else "Ótimo para Mudas",
+                if (isEn) "Gentle humidity — ideal for young plants, cuttings, and germination."
+                else "Humidade suave — ideal para plantas jovens, estacas e germinação.",
+                true
+            )
+            TelemetryAnalytics.VpdZone.VEGETATIVE -> Triple(
+                if (isEn) "Ideal for Growing" else "Ideal para Crescimento",
+                if (isEn) "Temperature and air moisture are nicely balanced for healthy plant growth."
+                else "A temperatura e a humidade do ar estão equilibradas para um crescimento saudável.",
+                true
+            )
+            TelemetryAnalytics.VpdZone.FLOWERING -> Triple(
+                if (isEn) "Warm & Active Air" else "Ar Quente e Ativo",
+                if (isEn) "Plants are drinking water quickly. Keep soil moisture topped up."
+                else "As plantas estão a consumir água mais depressa. Verifique a humidade do solo.",
+                true
+            )
+            TelemetryAnalytics.VpdZone.HEAT_STRESS -> Triple(
+                if (isEn) "Too Dry / Hot" else "Demasiado Seco / Quente",
+                if (isEn) "Air is dry and warm. Cool the greenhouse or increase watering to protect plants."
+                else "O ar está quente e seco. Arrefeça a estufa ou reforce a rega para proteger as plantas.",
+                false
+            )
+        }
+
+        tvClimateStatusBadge.text = badge
+        tvClimateStatusBadge.setBackgroundResource(if (okStyle) R.drawable.bg_chip_green else R.drawable.bg_chip_warn)
+        tvClimateStatusBadge.setTextColor(
+            ContextCompat.getColor(requireContext(), if (okStyle) R.color.chip_green_text else R.color.chip_warn_text)
+        )
+        tvClimateAdvice.text = advice
+
+        // Simple 3-level condensation/fog risk indicator based on how close temperature is to dew point.
+        val (riskText, riskColor) = when {
+            p.condensationMarginC < 2.0 -> (if (isEn) "High" else "Alto") to R.color.red
+            p.condensationMarginC < 5.0 -> (if (isEn) "Medium" else "Médio") to R.color.chip_warn_text
+            else -> (if (isEn) "Safe" else "Seguro") to R.color.green_dark
+        }
+        tvCondensationRisk.text = riskText
+        tvCondensationRisk.setTextColor(ContextCompat.getColor(requireContext(), riskColor))
+        tvDewExplanation.text = if (isEn) {
+            "Water droplets would only form if air cools down to ${fmt(p.dewPointC, 1)} °C (${fmt(p.condensationMarginC, 1)} °C below current temperature)."
+        } else {
+            "Só se formam gotas de condensação se o ar arrefecer até ${fmt(p.dewPointC, 1)} °C (${fmt(p.condensationMarginC, 1)} °C abaixo da temperatura atual)."
+        }
     }
 
-    /** Plots chronological temperature history from SQLite and prints descriptive statistics. */
-    private fun renderHistoryStats(history: List<LeituraHistorico>) {
+    /** Renders recorded temperature history as Coldest / Average / Warmest + plain trend text. */
+    private fun renderHistorySummary(history: List<LeituraHistorico>) {
         val isEn = LanguageManager.isEnglish(requireContext())
-        // Reverse newest-first rows into chronological oldest->newest order for plotting.
-        val chronological = history.reversed()
-        val temps = chronological.mapNotNull { it.temperatura }
+        val temps = history.reversed().mapNotNull { it.temperatura }
         if (temps.size >= 2) {
             chartHistory.setData(
                 listOf(
@@ -160,29 +272,34 @@ class AnalyticsFragment : Fragment(R.layout.fragment_analytics) {
         }
         val stats = TelemetryAnalytics.computeStats(temps)
         if (stats == null) {
-            tvHistoryStats.text = if (isEn) {
-                "No persisted SQLite readings yet (servidor.py saves 1 sample/min)."
+            tvHistMin.text = "-- °C"
+            tvHistAvg.text = "-- °C"
+            tvHistMax.text = "-- °C"
+            tvHistoryTrend.text = if (isEn) {
+                "No recorded history yet — the Raspberry Pi saves 1 reading every minute."
             } else {
-                "Ainda sem leituras gravadas no SQLite (servidor.py grava 1 amostra/min)."
+                "Ainda sem histórico gravado — o Raspberry Pi guarda 1 leitura por minuto."
             }
             return
         }
-        // Each SQLite row represents roughly 1 minute; slopePerSample approximates °C/min.
-        tvHistoryStats.text = if (isEn) {
-            "SQLite Samples: ${stats.count} (1/min)\n" +
-                "Temp Min / Avg / Max: ${fmt(stats.min)} / ${fmt(stats.mean)} / ${fmt(stats.max)} °C\n" +
-                "Std Dev: ±${fmt(stats.stdDev, 2)} °C  |  Span: ${fmt(stats.peakToPeak, 2)} °C\n" +
-                "Linear Trend Slope: ${fmt(stats.slopePerSample, 3)} °C/min"
+        tvHistMin.text = "${fmt(stats.min, 1)} °C"
+        tvHistAvg.text = "${fmt(stats.mean, 1)} °C"
+        tvHistMax.text = "${fmt(stats.max, 1)} °C"
+
+        val trendLabel = when {
+            stats.slopePerSample > 0.03 -> if (isEn) "Warming up slowly" else "A aquecer lentamente"
+            stats.slopePerSample < -0.03 -> if (isEn) "Cooling down slowly" else "A arrefecer lentamente"
+            else -> if (isEn) "Steady temperature" else "Temperatura estável"
+        }
+        tvHistoryTrend.text = if (isEn) {
+            "$trendLabel across the last ${stats.count} recorded minutes."
         } else {
-            "Amostras SQLite: ${stats.count} (1/min)\n" +
-                "Temp Mín / Méd / Máx: ${fmt(stats.min)} / ${fmt(stats.mean)} / ${fmt(stats.max)} °C\n" +
-                "Desvio Padrão: ±${fmt(stats.stdDev, 2)} °C  |  Amplitude: ${fmt(stats.peakToPeak, 2)} °C\n" +
-                "Tendência Linear: ${fmt(stats.slopePerSample, 3)} °C/min"
+            "$trendLabel nos últimos ${stats.count} minutos registados."
         }
     }
 
-    /** Renders live closed-loop PID regulation KPIs computed from [LivePidTracker] samples. */
-    private fun renderClosedLoopKpis() {
+    /** Renders simple, human-readable automatic temperature control accuracy. */
+    private fun renderControlAccuracy() {
         val isEn = LanguageManager.isEnglish(requireContext())
         val kpi = TelemetryAnalytics.computeClosedLoopKpis(
             LivePidTracker.temps,
@@ -190,27 +307,27 @@ class AnalyticsFragment : Fragment(R.layout.fragment_analytics) {
             LivePidTracker.saidas
         )
         if (kpi == null) {
+            tvAccOnTarget.text = "-- %"
+            tvAccDeviation.text = "-- °C"
+            tvAccFanAvg.text = "-- %"
             tvPidKpiBody.text = if (isEn) {
-                "Open the PID tab with live hardware to accumulate real closed-loop tracking samples."
+                "Visit the PID tab while Estufa #1 is online to measure how accurately the temperature stays near your target."
             } else {
-                "Abra o separador PID com hardware ligado para acumular amostras reais de seguimento."
+                "Abra o separador PID com a Estufa #1 online para medir a precisão com que a temperatura segue o alvo."
             }
             return
         }
+        tvAccOnTarget.text = "${fmt(kpi.inBandPercent, 0)} %"
+        tvAccDeviation.text = "±${fmt(kpi.maeC, 1)} °C"
+        tvAccFanAvg.text = "${fmt(kpi.avgFanDutyPct, 0)} %"
         tvPidKpiBody.text = if (isEn) {
-            "Live Window: ${kpi.samples} samples (Ts=2.0 s)\n" +
-                "Mean Error: ${fmt(kpi.meanErrorC, 2)} °C  |  MAE: ${fmt(kpi.maeC, 2)} °C\n" +
-                "RMSE: ${fmt(kpi.rmseC, 2)} °C  |  Max |e|: ${fmt(kpi.maxAbsErrorC, 2)} °C\n" +
-                "In-Band (±0.5 °C): ${fmt(kpi.inBandPercent, 1)} %  |  Avg Fan: ${fmt(kpi.avgFanDutyPct, 1)} %"
+            "Based on ${kpi.samples} recent readings: temperature stayed within ±0.5 °C of your target ${fmt(kpi.inBandPercent, 0)}% of the time."
         } else {
-            "Janela Real: ${kpi.samples} amostras (Ts=2,0 s)\n" +
-                "Erro Médio: ${fmt(kpi.meanErrorC, 2)} °C  |  MAE: ${fmt(kpi.maeC, 2)} °C\n" +
-                "RMSE: ${fmt(kpi.rmseC, 2)} °C  |  Máx |e|: ${fmt(kpi.maxAbsErrorC, 2)} °C\n" +
-                "Na Banda (±0,5 °C): ${fmt(kpi.inBandPercent, 1)} %  |  Vent. Méd: ${fmt(kpi.avgFanDutyPct, 1)} %"
+            "Com base em ${kpi.samples} leituras recentes: a temperatura manteve-se a ±0,5 °C do alvo em ${fmt(kpi.inBandPercent, 0)}% do tempo."
         }
     }
 
-    /** Writes cached real SQLite telemetry into a timestamped CSV file and opens Android Sharesheet. */
+    /** Exports cached real SQLite telemetry into a timestamped CSV file via Android Sharesheet. */
     private fun exportHistoryCsv() {
         if (lastHistory.isEmpty()) {
             Toast.makeText(requireContext(), getString(R.string.analytics_csv_empty), Toast.LENGTH_SHORT).show()
@@ -221,7 +338,6 @@ class AnalyticsFragment : Fragment(R.layout.fragment_analytics) {
         val dir = File(requireContext().cacheDir, "reports").apply { mkdirs() }
         val file = File(dir, "AgrIoT_Telemetry_$stamp.csv")
 
-        // Write RFC-4180 CSV header and chronological rows.
         val csv = buildString {
             appendLine("timestamp_unix,datetime,temperature_c,air_humidity_pct,soil_moisture_pct,pressure_hpa,fan_duty_pct,fan_rpm,heater_on,led_on")
             for (row in lastHistory.reversed()) {
@@ -235,14 +351,24 @@ class AnalyticsFragment : Fragment(R.layout.fragment_analytics) {
         }
         file.writeText(csv)
 
-        // Share CSV securely through FileProvider URI permission grant.
         val uri = FileProvider.getUriForFile(requireContext(), "${requireContext().packageName}.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/csv"
-            putExtra(Intent.EXTRA_SUBJECT, "AgrIoT Real Telemetry Export ($stamp)")
+            putExtra(Intent.EXTRA_SUBJECT, "AgrIoT Telemetry Export ($stamp)")
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(Intent.createChooser(intent, getString(R.string.analytics_export_csv)))
+    }
+}
+
+/** Shared lightweight cache so [ChartFullscreenActivity] can display the recorded temperature history horizontally. */
+object LiveHistoryCache {
+    @Volatile
+    var temps: List<Double> = emptyList()
+        private set
+
+    fun update(rows: List<LeituraHistorico>) {
+        temps = rows.reversed().mapNotNull { it.temperatura }
     }
 }

@@ -133,7 +133,7 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Language option card: English (default) -->
+        <!-- Language option card: British English (en-GB) -->
         <LinearLayout
             android:id="@+id/cardLangEn"
             android:layout_width="0dp"
@@ -183,7 +183,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="United Kingdom / US"
+                android:text="British (UK)"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
@@ -232,23 +232,12 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Application version and academic footer label -->
-    <TextView
-        android:id="@+id/tvAppInfo"
-        style="@style/LabelSmall"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:gravity="center"
-        android:text="AgrIoT v2.2 · ISEP 2026"
-        android:textSize="11sp" />
-
     <!-- Primary save and apply button -->
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnFecharSettings"
         style="@style/ButtonGreen"
         android:layout_height="44dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="18dp"
         android:text="@string/settings_save_apply"
         android:textSize="13sp" />
 </LinearLayout>

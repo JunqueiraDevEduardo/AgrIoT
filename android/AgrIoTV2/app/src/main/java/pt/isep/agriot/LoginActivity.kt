@@ -40,11 +40,6 @@ class LoginActivity : AppCompatActivity() {
         val btn: Button = findViewById(R.id.btnEntrar)
         wireEye(etPass, findViewById<ImageButton>(R.id.eyePass))
 
-        // Inform standard users that password resets must be performed by an administrator.
-        findViewById<TextView>(R.id.tvForgot).setOnClickListener {
-            Toast.makeText(this, getString(R.string.login_forgot_toast), Toast.LENGTH_LONG).show()
-        }
-
         // Long press on brand logo: quick shortcut to configure the Flask server address (Tailscale / LAN).
         findViewById<android.view.View>(R.id.brand).setOnLongClickListener {
             showServerDialog()

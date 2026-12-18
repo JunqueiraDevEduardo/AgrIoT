@@ -88,7 +88,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             else Toast.makeText(requireContext(), getString(R.string.msg_admin_only), Toast.LENGTH_SHORT).show()
         }
 
-        // Software Suite tiles: Analytics, Live System Logs, SICOC Studio, and System Diagnostics.
+        // Software Suite tiles: Plant Climate, Live System Logs, SQL View Logs, and System Diagnostics.
         v.findViewById<View>(R.id.tileAnalytics).setOnClickListener {
             if (Session.hasHardwareConnected()) {
                 main.openSoftwareScreen(AnalyticsFragment())
@@ -99,8 +99,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         v.findViewById<View>(R.id.tileLogs).setOnClickListener {
             main.openSoftwareScreen(LogsFragment())
         }
-        v.findViewById<View>(R.id.tileSicocLab).setOnClickListener {
-            main.openSoftwareScreen(SicocLabFragment())
+        v.findViewById<View>(R.id.tileSqlLogs).setOnClickListener {
+            main.openSoftwareScreen(SqlLogsFragment())
         }
         v.findViewById<View>(R.id.tileSysInfo).setOnClickListener {
             SystemInfoDialog.show(requireActivity())

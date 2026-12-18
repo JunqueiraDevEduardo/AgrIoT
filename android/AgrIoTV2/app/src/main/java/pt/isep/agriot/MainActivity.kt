@@ -4,6 +4,8 @@ package pt.isep.agriot
 import android.content.Intent
 import android.graphics.PorterDuff
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.OrientationEventListener
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -37,6 +39,11 @@ class MainActivity : AppCompatActivity() {
     /** Currently highlighted bottom navigation tab index. */
     private var current = 0
 
+    // Physical phone orientation listener that auto-opens horizontal fullscreen charts on landscape rotation.
+    private var orientationListener: OrientationEventListener? = null
+    private var landscapeSinceMs = 0L
+    private var waitingForPortraitReset = false
+
     /** Applies the saved English/Portuguese locale to the activity context. */
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LanguageManager.applyLanguage(newBase))
@@ -54,6 +61,61 @@ class MainActivity : AppCompatActivity() {
         navIds.forEachIndexed { i, id -> findViewById<View>(id).setOnClickListener { selectTab(i) } }
         refreshNavState()
         if (savedInstanceState == null) selectTab(0) else highlight(savedInstanceState.getInt("tab", 0))
+        setupAutoRotateChartListener()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        orientationListener?.enable()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        orientationListener?.disable()
+        landscapeSinceMs = 0L
+    }
+
+    /**
+     * Listens to physical phone rotation even while [MainActivity] stays locked in portrait.
+     * Rotating sideways on any chart screen automatically launches [ChartFullscreenActivity] without tapping.
+     */
+    private fun setupAutoRotateChartListener() {
+        orientationListener = object : OrientationEventListener(this) {
+            override fun onOrientationChanged(orientation: Int) {
+                if (orientation == ORIENTATION_UNKNOWN) return
+                val isPortrait = orientation in 0..30 || orientation in 330..359
+                val isLandscape = orientation in 60..120 || orientation in 240..300
+                if (isPortrait) {
+                    waitingForPortraitReset = false
+                    landscapeSinceMs = 0L
+                    return
+                }
+                if (isLandscape) {
+                    if (waitingForPortraitReset) return
+                    val mode = activeChartMode() ?: return
+                    val now = SystemClock.elapsedRealtime()
+                    if (landscapeSinceMs == 0L) {
+                        landscapeSinceMs = now
+                    } else if (now - landscapeSinceMs >= 350L) {
+                        waitingForPortraitReset = true
+                        landscapeSinceMs = 0L
+                        ChartFullscreenActivity.open(this@MainActivity, mode, autoRotated = true)
+                    }
+                } else {
+                    landscapeSinceMs = 0L
+                }
+            }
+        }
+    }
+
+    /** Returns the [ChartFullscreenActivity] mode for the currently displayed chart fragment, or null if none. */
+    private fun activeChartMode(): String? = when (supportFragmentManager.findFragmentById(R.id.container)) {
+        is SensoresFragment -> ChartFullscreenActivity.MODE_SENSORS
+        is PidFragment -> ChartFullscreenActivity.MODE_PID
+        is HistFragment -> ChartFullscreenActivity.MODE_HIST
+        is PwmFragment -> ChartFullscreenActivity.MODE_PWM
+        is AnalyticsFragment -> ChartFullscreenActivity.MODE_HISTORY
+        else -> null
     }
 
     /** Preserves the active tab index across configuration changes (e.g., rotation or locale switch). */

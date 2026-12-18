@@ -135,7 +135,7 @@ class AdminFragment : Fragment(R.layout.fragment_admin) {
             aquecedor = false,
             pidAtivo = false,
             histereseAtiva = false,
-            pidParams = PidParams(Params.setpoint, Params.kp, Params.ki, Params.kd, Params.n),
+            pidParams = PidParams(Params.setpoint, Params.kp, Params.ki, Params.kd),
             histParams = HistParams(Params.setpoint, Params.h),
             utilizadores = uList,
             alertas = alertas,

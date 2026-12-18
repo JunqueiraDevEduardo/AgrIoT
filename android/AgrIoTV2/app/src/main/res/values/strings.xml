@@ -19,6 +19,7 @@
     <string name="portuguese">Portuguese</string>
     <string name="english">English</string>
     <string name="pause">PAUSE</string>
+    <string name="start">START</string>
     <string name="resume">RESUME</string>
     <string name="reset">CLEAR</string>
     <string name="simulating">Live</string>
@@ -36,7 +37,7 @@
     <string name="edit">EDIT</string>
     <string name="delete_upper">DELETE</string>
     <string name="error_generic">Error</string>
-    <string name="zoom_hint">Pinch with 2 fingers to zoom · Double tap to reset</string>
+    <string name="zoom_hint">Rotate phone or tap chart for horizontal view · Pinch to zoom</string>
 
     <!-- Login screen strings (Portuguese pt-PT locale) -->
     <string name="login_lab_title">Mechatronics Laboratory LAMEC</string>
@@ -91,6 +92,14 @@
     <string name="sensors_legend_heater">┄ Heater</string>
     <string name="sensors_legend_light">┄ Light</string>
     <string name="sensors_footer_note">Temperature, air humidity, and pressure: BME280 (I²C). Soil moisture: capacitive sensor read via ADS1115.</string>
+    <string name="porto_compare_title">Porto, Portugal (Outside) vs. Greenhouse</string>
+    <string name="porto_source_badge">Open-Meteo · Live</string>
+    <string name="porto_outside_temp">Porto Temp</string>
+    <string name="porto_outside_hum">Porto Humidity</string>
+    <string name="porto_delta_temp">Δ Temp (In−Out)</string>
+    <string name="porto_delta_hum">Δ Hum (In−Out)</string>
+    <string name="porto_loading">Loading live Porto weather…</string>
+    <string name="porto_unavailable">Outdoor weather for Porto unavailable right now (check internet).</string>
 
     <!-- Actuators -->
     <string name="actuators_header">Actuator Controls</string>
@@ -114,9 +123,15 @@
     <!-- PID -->
     <string name="pid_header">PID Control</string>
     <string name="pid_chart_title">Fan Temperature Response (Live)</string>
+    <string name="pid_err_pwm_chart_title">PID Error &amp; Fan PWM Output (Live)</string>
     <string name="pid_legend_temp">●  Temperature</string>
     <string name="pid_legend_sp">●  Setpoint</string>
+    <string name="pid_legend_err">●  Error</string>
     <string name="pid_legend_out">●  Output %</string>
+    <string name="pid_toggle_title">Automatic PID Control</string>
+    <string name="pid_toggle_on_sub">PID ON — cooling fan adjusts automatically</string>
+    <string name="pid_toggle_off_sub">PID OFF — switch on to enable automatic cooling</string>
+    <string name="pid_toggle_error">Error toggling PID control</string>
     <string name="pid_metric_temp">Live Temp</string>
     <string name="pid_metric_pwm">PWM Output</string>
     <string name="pid_metric_err">Error (T − Tset)</string>
@@ -131,15 +146,15 @@
 
     <!-- Hysteresis -->
     <string name="hist_header">Hysteresis Control</string>
-    <string name="hist_chart_title">Hysteresis Heating (Relay)</string>
-    <string name="hist_legend_relay">●  Relay</string>
+    <string name="hist_chart_title">Hysteresis Heating</string>
+    <string name="hist_legend_relay">●  Heater</string>
     <string name="hist_metric_switches">Switches</string>
-    <string name="hist_metric_on_pct">Relay ON</string>
+    <string name="hist_metric_on_pct">Heater ON</string>
     <string name="hist_metric_amp">Amplitude</string>
     <string name="hist_param_h">Hysteresis h</string>
     <string name="hist_status_off">Hysteresis OFF</string>
-    <string name="hist_status_relay_on">Relay ON</string>
-    <string name="hist_status_relay_off">Relay OFF</string>
+    <string name="hist_status_relay_on">Heater ON</string>
+    <string name="hist_status_relay_off">Heater OFF</string>
     <string name="hist_save_error">Error saving hysteresis parameters</string>
     <string name="hist_note">Relay turns ON when T &lt; Tset − h and OFF when T ≥ Tset; inside the deadband h it keeps its previous state to avoid rapid switching. Setpoint is shared with PID.</string>
 
@@ -232,21 +247,32 @@
 
     <!-- Software Suite (Home + Analytics + Logs + SICOC Studio + System Diagnostics) -->
     <string name="home_software_suite">Software Tools &amp; Analytics</string>
-    <string name="home_tile_analytics">Analytics &amp; VPD</string>
+    <string name="home_tile_analytics">Plant Climate</string>
     <string name="home_tile_logs">System Logs</string>
-    <string name="home_tile_sicoc">SICOC Studio</string>
+    <string name="home_tile_sql_logs">SQL View Logs</string>
     <string name="home_tile_sysinfo">Diagnostics</string>
 
-    <string name="analytics_header">Agronomy Analytics</string>
-    <string name="analytics_psychro_title">Live Psychrometrics (BME280)</string>
-    <string name="analytics_vpd">VPD</string>
+    <string name="analytics_header">Plant Climate &amp; History</string>
+    <string name="analytics_psychro_title">Greenhouse Comfort Right Now</string>
+    <string name="analytics_temp_now">Air Temp</string>
+    <string name="analytics_hum_now">Air Humidity</string>
+    <string name="analytics_fog_risk">Dew Risk</string>
+    <string name="analytics_coldest">Coldest</string>
+    <string name="analytics_average">Average</string>
+    <string name="analytics_warmest">Warmest</string>
+    <string name="analytics_on_target">On Target</string>
+    <string name="analytics_avg_diff">Avg Diff</string>
+    <string name="analytics_avg_fan">Avg Fan</string>
+    <string name="analytics_vpd">Air Balance</string>
     <string name="analytics_dew_point">Dew Point</string>
-    <string name="analytics_margin">Margin (T−Tdp)</string>
-    <string name="analytics_history_title">SQLite Recorded History</string>
+    <string name="analytics_margin">Dew Risk</string>
+    <string name="analytics_history_title">Recorded Temperature History</string>
     <string name="analytics_refresh">Refresh</string>
-    <string name="analytics_export_csv">Export CSV</string>
+    <string name="analytics_export_csv">Download CSV</string>
     <string name="analytics_csv_empty">No recorded telemetry available to export yet.</string>
-    <string name="analytics_pid_kpi_title">Closed-Loop PID Performance (Live)</string>
+    <string name="analytics_pid_kpi_title">Automatic Control Accuracy</string>
+    <string name="chart_fullscreen_reset">Reset Zoom</string>
+    <string name="chart_fullscreen_close">Close</string>
 
     <string name="logs_header">Live System Logs</string>
     <string name="logs_search_hint">Filter by keyword, sensor, or source…</string>
@@ -257,14 +283,12 @@
     <string name="logs_auto_refresh">Auto-refresh every 4 s</string>
     <string name="logs_empty">No log entries match the current filter.</string>
 
-    <string name="sicoc_lab_header">SICOC Control Studio</string>
-    <string name="sicoc_lab_active_title">Active Discrete PID Verification</string>
-    <string name="sicoc_lab_zn_title">Digital Ziegler-Nichols Calculator</string>
-    <string name="sicoc_lab_zn_desc" formatted="false">Enter real measured open-loop step data (Δu %, Δyss °C, t1 at 28.3%, t2 at 63.2%) to compute FOPDT + digital ZOH delay correction (τCD = τD + Ts/2).</string>
-    <string name="sicoc_lab_compute">Compute Digital Gains</string>
-    <string name="sicoc_lab_apply_pid">Apply PID Gains to Estufa #1</string>
-    <string name="sicoc_lab_invalid_input">Enter valid positive numbers with t2 &gt; t1.</string>
-    <string name="sicoc_lab_applied_toast">Digital Ziegler-Nichols PID gains sent to Raspberry Pi!</string>
+    <string name="sql_logs_header">SQL View Logs</string>
+    <string name="sql_logs_db_title">SQLite Database (raspberry/agriot.db)</string>
+    <string name="sql_logs_search_hint">Filter rows by value, date, level, or keyword…</string>
+    <string name="sql_logs_loading">Querying SQLite table…</string>
+    <string name="sql_logs_empty">No SQLite rows found for this query.</string>
+    <string name="sql_logs_rows_count">%1$d rows</string>
 
     <string name="sysinfo_title">System &amp; Software Diagnostics</string>
     <string name="sysinfo_subtitle">Live server latency, active session, and safety configuration</string>

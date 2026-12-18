@@ -50,14 +50,14 @@ class InputValidatorsAndTrackersTest {
     // Verify PID, Hysteresis, and PWM clamping match servidor.py LIMITES and survive NaN/Infinity.
     @Test
     fun controlParameterClampingMatchesBackendLimits() {
-        val rawPid = PidParams(setpoint = 99.0, kp = -5.0, ki = 5000.0, kd = Double.NaN, n = 100.0)
+        val rawPid = PidParams(setpoint = 99.0, kp = -5.0, ki = 5000.0, kd = Double.NaN)
         val clampedPid = InputValidators.clampPidParams(rawPid)
 
         assertEquals(45.0, clampedPid.setpoint, 1e-9)
         assertEquals(0.0, clampedPid.kp, 1e-9)
         assertEquals(1000.0, clampedPid.ki, 1e-9)
         assertEquals(0.0, clampedPid.kd, 1e-9)
-        assertEquals(50.0, clampedPid.n, 1e-9)
+        assertEquals(10.0, clampedPid.n, 1e-9)
 
         val clampedHist = InputValidators.clampHistParams(HistParams(setpoint = 1.0, h = 0.0))
         assertEquals(5.0, clampedHist.setpoint, 1e-9)
@@ -123,11 +123,33 @@ class InputValidatorsAndTrackersTest {
         LivePidTracker.record(invalidSensors, liveActuators)
         LivePwmTracker.record(validSensors, liveActuators)
 
-        // Assert: Only the valid sample is stored; PWM scale defaults to 5000 RPM per fan datasheet.
+        // Assert: Only the valid sample is stored (including live error e = T - Tset); PWM scale defaults to 5000 RPM.
         assertEquals(1, LivePidTracker.temps.size)
+        assertEquals(1, LivePidTracker.erros.size)
+        assertEquals(1.4, LivePidTracker.lastError, 1e-9)
+        assertEquals(1.4, LivePidTracker.erros.first(), 1e-9)
         assertEquals(26.4, LivePidTracker.lastTemp, 1e-9)
         assertEquals(42.5, LivePidTracker.lastDuty, 1e-9)
         assertEquals(2450, LivePidTracker.lastRpm)
         assertEquals(5000.0, LivePwmTracker.maxObservedRpmScale(), 1e-9)
+    }
+
+    // Verify Open-Meteo Porto weather JSON parsing and bilingual indoor-vs-outdoor comparison summary.
+    @Test
+    fun portoWeatherParserAndComparisonSummaryWorkCorrectly() {
+        val sampleJson = """
+            {"latitude":41.1579,"longitude":-8.6291,"current":{"time":"2026-12-17T23:30","temperature_2m":14.8,"relative_humidity_2m":78,"surface_pressure":1016.4}}
+        """.trimIndent()
+        val w = PortoWeatherClient.parseOpenMeteoJson(sampleJson, 123456L)
+        assertTrue(w != null)
+        assertEquals(14.8, w!!.temperatureC, 1e-6)
+        assertEquals(78.0, w.humidityPct, 1e-6)
+        assertEquals(1016.4, w.pressureHpa, 1e-6)
+        assertEquals("+6.2 °C", PortoWeatherClient.formatSignedDelta(21.0 - w.temperatureC, "°C", 1))
+        assertEquals("-18 %", PortoWeatherClient.formatSignedDelta(60.0 - w.humidityPct, "%", 0))
+        val enMsg = PortoWeatherClient.formatComparisonSummary(21.0, 60.0, w, isEn = true)
+        val ptMsg = PortoWeatherClient.formatComparisonSummary(21.0, 60.0, w, isEn = false)
+        assertTrue(enMsg.contains("warmer") && enMsg.contains("drier"))
+        assertTrue(ptMsg.contains("mais quente") && ptMsg.contains("mais seca"))
     }
 }
