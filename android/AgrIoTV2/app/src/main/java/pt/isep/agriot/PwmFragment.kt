@@ -56,10 +56,22 @@ class PwmFragment : Fragment(R.layout.fragment_pwm) {
 
     override fun onViewCreated(v: View, savedInstanceState: Bundle?) {
         chart = v.findViewById(R.id.chartPwm)
-        chart.maxPoints = LivePwmTracker.MAX_POINTS
+        chart.maxPoints = 0
+        chart.xStepSeconds = Params.TS
         chart.yMin = 5.0
         chart.yMax = 45.0
+        chart.yUnit = "°C"
+        chart.yDecimals = 0
+        chart.yAxisTitle = "Temp (°C)"
+        chart.showRightYAxis = true
+        chart.rightYMin = 0.0
+        chart.rightYMax = 100.0
+        chart.rightYUnit = "%"
+        chart.rightYAxisTitle = "PWM (%)"
         chart.zoomEnabled = true
+        chart.onChartTap = {
+            ChartFullscreenActivity.open(requireContext(), ChartFullscreenActivity.MODE_PWM)
+        }
 
         chipSimPwm = v.findViewById(R.id.chipSimPwm)
         tvPwmSimRpm = v.findViewById(R.id.tvPwmSimRpm)

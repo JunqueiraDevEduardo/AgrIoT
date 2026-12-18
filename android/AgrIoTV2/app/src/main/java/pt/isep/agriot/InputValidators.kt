@@ -22,9 +22,6 @@ object InputValidators {
     const val GAIN_MIN = 0.0
     const val GAIN_MAX = 1000.0
 
-    /** Safety range for SICOC derivative low-pass filter coefficient N (Cap. 1 slides 68-70). */
-    const val FILTER_N_MIN = 1.0
-    const val FILTER_N_MAX = 50.0
 
     /** Valid PWM duty cycle bounds (%) for the 25 kHz cooling fan driver on GPIO12. */
     const val PWM_MIN = 0.0
@@ -152,7 +149,6 @@ object InputValidators {
             kp = finite(p.kp, 10.0, GAIN_MIN, GAIN_MAX),
             ki = finite(p.ki, 0.1, GAIN_MIN, GAIN_MAX),
             kd = finite(p.kd, 0.0, GAIN_MIN, GAIN_MAX),
-            n = finite(p.n, 10.0, FILTER_N_MIN, FILTER_N_MAX)
         )
     }
 

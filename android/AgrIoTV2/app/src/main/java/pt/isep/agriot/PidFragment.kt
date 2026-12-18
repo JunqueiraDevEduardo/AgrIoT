@@ -9,6 +9,7 @@ import android.widget.Button
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import kotlin.math.roundToInt
@@ -23,13 +24,17 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
 
     private val h = Handler(Looper.getMainLooper())
     private var dragging = false
+    private var loadingSwitch = false
     private lateinit var chart: LineChartView
+    private lateinit var chartErrPwm: LineChartView
+    private lateinit var swPidAtivo: SwitchCompat
+    private lateinit var tvPidSwitchSubtitle: TextView
     private lateinit var chip: TextView
     private lateinit var btnPausar: Button
+    private lateinit var btnStart: Button
     private lateinit var mTemp: TextView
     private lateinit var mDuty: TextView
     private lateinit var mErro: TextView
-    private lateinit var tvSicocSummary: TextView
 
     private val tick = object : Runnable {
         override fun run() {
@@ -41,24 +46,87 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
     override fun onViewCreated(v: View, savedInstanceState: Bundle?) {
         chart = v.findViewById(R.id.chartPid)
         chart.maxPoints = LivePidTracker.MAX_POINTS
+        chart.xStepSeconds = Params.TS
         chart.yMin = 5.0
         chart.yMax = 45.0
+        chart.yTickCount = 5
+        chart.yUnit = "°C"
+        chart.yDecimals = 0
+        chart.yAxisTitle = "Temp (°C)"
+        chart.showRightYAxis = false
         chart.zoomEnabled = true
+        chart.zoomXEnabled = false
+        chart.onChartTap = {
+            ChartFullscreenActivity.open(requireContext(), ChartFullscreenActivity.MODE_PID)
+        }
+
+        // Dedicated second chart below for live Error (T - Tset) and Fan PWM Output (%).
+        chartErrPwm = v.findViewById(R.id.chartPidErrPwm)
+        chartErrPwm.maxPoints = LivePidTracker.MAX_POINTS
+        chartErrPwm.xStepSeconds = Params.TS
+        chartErrPwm.yMin = -20.0
+        chartErrPwm.yMax = 20.0
+        chartErrPwm.yTickCount = 5
+        chartErrPwm.yUnit = "°C"
+        chartErrPwm.yDecimals = 0
+        chartErrPwm.yAxisTitle = "Err (°C)"
+        chartErrPwm.showRightYAxis = true
+        chartErrPwm.rightYMin = 0.0
+        chartErrPwm.rightYMax = 100.0
+        chartErrPwm.rightYUnit = "%"
+        chartErrPwm.rightYAxisTitle = "PWM (%)"
+        chartErrPwm.zoomEnabled = true
+        chartErrPwm.zoomXEnabled = false
+        chartErrPwm.onChartTap = {
+            ChartFullscreenActivity.open(requireContext(), ChartFullscreenActivity.MODE_PID_ERR_PWM)
+        }
+        swPidAtivo = v.findViewById(R.id.swPidAtivo)
+        tvPidSwitchSubtitle = v.findViewById(R.id.tvPidSwitchSubtitle)
         chip = v.findViewById(R.id.chipSim)
         btnPausar = v.findViewById(R.id.btnPausar)
+        btnStart = v.findViewById(R.id.btnStart)
         mTemp = v.findViewById(R.id.mOvershoot)
         mDuty = v.findViewById(R.id.mTempo)
         mErro = v.findViewById(R.id.mErro)
-        tvSicocSummary = v.findViewById(R.id.tvSicocSummary)
+
+        // Direct PID ON/OFF switch writing immediately to PUT /api/atuadores/pid.
+        swPidAtivo.setOnCheckedChangeListener { _, checked ->
+            if (loadingSwitch) return@setOnCheckedChangeListener
+            swPidAtivo.isEnabled = false
+            runAsync({ Backend.repo().setAtuador("pid", checked) }) { res ->
+                if (!isAdded || view == null) return@runAsync
+                swPidAtivo.isEnabled = true
+                res.onSuccess {
+                    LivePidTracker.pidAtivo = checked
+                    refresh()
+                    pollRealData()
+                }
+                res.onFailure {
+                    loadingSwitch = true
+                    swPidAtivo.isChecked = !checked
+                    loadingSwitch = false
+                    Toast.makeText(
+                        requireContext(),
+                        it.message ?: getString(R.string.pid_toggle_error),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
 
         btnPausar.setOnClickListener {
-            LivePidTracker.paused = !LivePidTracker.paused
+            LivePidTracker.paused = true
             refresh()
-            if (!LivePidTracker.paused) pollRealData()
+        }
+        btnStart.setOnClickListener {
+            LivePidTracker.paused = false
+            refresh()
+            pollRealData()
         }
         v.findViewById<Button>(R.id.btnRepor).setOnClickListener {
             LivePidTracker.reset()
             chart.resetZoom()
+            chartErrPwm.resetZoom()
             refresh()
             pollRealData()
         }
@@ -78,7 +146,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         h.removeCallbacksAndMessages(null)
     }
 
-    /** Fetches initial SICOC PID parameters (`setpoint, kp, ki, kd, n`) from `GET /api/pid`. */
+    /** Fetches initial SICOC PID parameters (`setpoint, kp, ki, kd`) from `GET /api/pid`. */
     private fun loadParams() {
         runAsync({ Backend.repo().pid() }) { r ->
             if (!isAdded || view == null) return@runAsync
@@ -87,7 +155,6 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
                 Params.kp = it.kp
                 Params.ki = it.ki
                 Params.kd = it.kd
-                Params.n = it.n
                 if (!dragging) bindSliders()
                 refresh()
             }
@@ -110,7 +177,6 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
                     Params.kp = p.kp
                     Params.ki = p.ki
                     Params.kd = p.kd
-                    Params.n = p.n
                     bindSliders()
                 }
                 LivePidTracker.record(s, a)
@@ -123,14 +189,13 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         }
     }
 
-    /** Binds all 5 PID parameter sliders (`Setpoint`, `Kp`, `Ki`, `Kd`, `Filter N`) to [Params]. */
+    /** Binds the 4 PID parameter sliders (`Setpoint`, `Kp`, `Ki`, `Kd`) to [Params]. */
     private fun bindSliders() {
         val v = requireView()
         slider(v, R.id.sbSetpoint, R.id.tvSetpoint, Range(5.0, 0.5, 45.0), { Params.setpoint }, { Params.setpoint = it }) { fmt(it) + " °C" }
         slider(v, R.id.sbKp, R.id.tvKp, Range(0.0, 0.5, 50.0), { Params.kp }, { Params.kp = it }) { fmt(it) }
         slider(v, R.id.sbKi, R.id.tvKi, Range(0.0, 0.05, 5.0), { Params.ki }, { Params.ki = it }) { fmt(it, 2) }
         slider(v, R.id.sbKd, R.id.tvKd, Range(0.0, 1.0, 100.0), { Params.kd }, { Params.kd = it }) { fmt(it) }
-        slider(v, R.id.sbN, R.id.tvN, Range(1.0, 1.0, 30.0), { Params.n }, { Params.n = it }) { fmt(it, 0) }
     }
 
     /** Configures a generic discrete-step SeekBar that commits changes via `PUT /api/pid` on release. */
@@ -150,7 +215,6 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
                 val value = r.min + p * r.step
                 if (fromUser) {
                     set(value)
-                    updateSicocSummary()
                 }
                 tv.text = format(value)
             }
@@ -161,7 +225,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
 
             override fun onStopTrackingTouch(s: SeekBar?) {
                 dragging = false
-                val p = PidParams(Params.setpoint, Params.kp, Params.ki, Params.kd, Params.n)
+                val p = PidParams(Params.setpoint, Params.kp, Params.ki, Params.kd)
                 runAsync({ Backend.repo().setPid(p) }) { res ->
                     if (!isAdded || view == null) return@runAsync
                     res.onFailure {
@@ -173,17 +237,28 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
         })
     }
 
-    /** Redraws the zoomable live chart, KPI boxes, status chip, and analytical SICOC summary card. */
+    /** Redraws both continuous PID charts (Temp/Setpoint and Error/PWM %), PID switch, KPIs, and SICOC model. */
     private fun refresh() {
         if (!isAdded || view == null) return
         val ctx = requireContext()
-        val toRange = { out: Double -> 5.0 + out / 100.0 * 40.0 }
         chart.setData(
             listOf(
-                LineChartView.Serie(LivePidTracker.saidas.map(toRange), ContextCompat.getColor(ctx, R.color.icon_blue), width = 1.5f),
                 LineChartView.Serie(LivePidTracker.setpoints, ContextCompat.getColor(ctx, R.color.icon_orange), dashed = true, width = 2f),
                 LineChartView.Serie(LivePidTracker.temps, ContextCompat.getColor(ctx, R.color.green_primary), width = 3f)
             )
+        )
+        val pwmToRange = { out: Double -> -20.0 + out.coerceIn(0.0, 100.0) / 100.0 * 40.0 }
+        chartErrPwm.setData(
+            listOf(
+                LineChartView.Serie(LivePidTracker.saidas.map(pwmToRange), ContextCompat.getColor(ctx, R.color.icon_blue), width = 2.0f),
+                LineChartView.Serie(LivePidTracker.erros, ContextCompat.getColor(ctx, R.color.red), width = 2.6f)
+            )
+        )
+        loadingSwitch = true
+        swPidAtivo.isChecked = LivePidTracker.pidAtivo
+        loadingSwitch = false
+        tvPidSwitchSubtitle.text = getString(
+            if (LivePidTracker.pidAtivo) R.string.pid_toggle_on_sub else R.string.pid_toggle_off_sub
         )
         mTemp.text = if (LivePidTracker.online && LivePidTracker.tempValida && LivePidTracker.temps.isNotEmpty()) {
             fmtPt(LivePidTracker.lastTemp) + " °C"
@@ -203,28 +278,7 @@ class PidFragment : Fragment(R.layout.fragment_pid) {
             LivePidTracker.pidAtivo -> getString(R.string.pid_status_on)
             else -> getString(R.string.pid_status_off)
         }
-        btnPausar.text = if (LivePidTracker.paused) getString(R.string.resume) else getString(R.string.pause)
-        updateSicocSummary()
-    }
-
-    /** Recomputes and displays live analytical SICOC discrete parameters (`Ts, Ti, Td, Tt, ad, bd, C1, C2, C3`). */
-    private fun updateSicocSummary() {
-        if (!::tvSicocSummary.isInitialized) return
-        val d = SicocPidMath.compute(Params.kp, Params.ki, Params.kd, Params.n)
-        val tiStr = d.ti?.let { "${fmt(it, 1)} s" } ?: "∞"
-        val tdStr = d.td?.let { "${fmt(it, 2)} s" } ?: "0.00 s"
-        val ttStr = d.tt?.let { "${fmt(it, 1)} s" } ?: "--"
-        tvSicocSummary.text = getString(
-            R.string.pid_sicoc_summary,
-            fmt(d.ts, 1),
-            tiStr,
-            tdStr,
-            ttStr,
-            fmt(d.ad, 3),
-            fmt(d.bd, 2),
-            fmt(d.c1, 2),
-            fmt(d.c2, 2),
-            fmt(d.c3, 2)
-        )
+        btnPausar.alpha = if (LivePidTracker.paused) 0.55f else 1f
+        btnStart.alpha = if (LivePidTracker.paused) 1f else 0.7f
     }
 }

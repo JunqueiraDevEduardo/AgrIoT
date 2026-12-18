@@ -14,7 +14,7 @@ object Params {
     var kp = 10.0
     var ki = 0.1
     var kd = 0.0
-    var n = 10.0  // SICOC derivative low-pass filter coefficient N (Cap. 1 slides 68-70)
+
 }
 
 /**
@@ -98,10 +98,12 @@ object LivePidTracker {
     var lastTemp = 0.0
     var lastDuty = 0.0
     var lastRpm = 0
+    var lastError = 0.0
 
     val temps = ArrayList<Double>()
     val setpoints = ArrayList<Double>()
     val saidas = ArrayList<Double>()
+    val erros = ArrayList<Double>()
 
     fun record(s: Sensores, a: Atuadores) {
         online = s.online && a.online
@@ -112,25 +114,31 @@ object LivePidTracker {
 
         if (!s.temperaturaValida) return
         lastTemp = s.temperatura
+        val err = s.temperatura - Params.setpoint
+        lastError = err
         if (temps.size >= MAX_POINTS) {
             temps.removeAt(0)
             setpoints.removeAt(0)
             saidas.removeAt(0)
+            erros.removeAt(0)
         }
         temps.add(s.temperatura)
         setpoints.add(Params.setpoint)
         saidas.add(a.dutyReal)
+        erros.add(err)
     }
 
     fun reset() {
         temps.clear()
         setpoints.clear()
         saidas.clear()
+        erros.clear()
+        lastError = 0.0
         paused = false
     }
 
-    /** Real live control error: e = T - Tset (null if no valid temperature yet). */
-    fun currentError(): Double? = if (tempValida && temps.isNotEmpty()) lastTemp - Params.setpoint else null
+    /** Real live control error: e(k) = T(k) - Tset (null if no valid temperature yet). */
+    fun currentError(): Double? = if (tempValida && erros.isNotEmpty()) lastError else null
 }
 
 /**

@@ -57,6 +57,12 @@
                 android:src="@drawable/ic_settings" />
         </RelativeLayout>
 
+        <!-- Equal vertical spacer centering the login card between header and brand footer -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
         <LinearLayout
             style="@style/Card"
             android:layout_width="match_parent"
@@ -69,19 +75,12 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
                 android:fontFamily="sans-serif-condensed"
                 android:text="@string/login_title"
                 android:textColor="@color/text_primary"
                 android:textSize="26sp"
                 android:textStyle="bold" />
-
-            <TextView
-                style="@style/LabelSmall"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:text="@string/login_subtitle"
-                android:textSize="13sp" />
 
             <TextView
                 style="@style/LabelSmall"
@@ -136,6 +135,7 @@
                     android:paddingEnd="46dp"
                     android:textSize="15sp" />
 
+                <!-- Password eye starts OFF (hidden) and turns ON when showing plaintext -->
                 <ImageButton
                     android:id="@+id/eyePass"
                     android:layout_width="40dp"
@@ -144,25 +144,14 @@
                     android:layout_marginEnd="4dp"
                     android:background="@android:color/transparent"
                     android:contentDescription="@string/login_show_password"
-                    android:src="@drawable/ic_eye" />
+                    android:src="@drawable/ic_eye_off" />
             </FrameLayout>
-
-            <TextView
-                android:id="@+id/tvForgot"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:layout_marginTop="10dp"
-                android:padding="4dp"
-                android:text="@string/login_forgot"
-                android:textColor="@color/green_primary"
-                android:textSize="12sp" />
 
             <!-- Primary login submission button -->
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnEntrar"
                 style="@style/ButtonGreen"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="18dp"
                 android:text="@string/login_btn" />
         </LinearLayout>
 
